@@ -132,6 +132,7 @@
         <option value="action">Action</option>
         <option value="melee">Melee Strike</option>
         <option value="ranged">Ranged Strike</option>
+        <option value="passive">Passive</option>
         <option value="spell">Spell</option>
         <option value="skill" selected>Skill</option>
       </select>
@@ -145,7 +146,7 @@
       <select id="arRank" aria-label="Spell rank" hidden></select>
       <select id="arSkill" aria-label="Skill"></select>
       <input type="text" id="arName" placeholder="Name" aria-label="Name" size="14">
-      <input type="text" id="arDice" placeholder="dice, e.g. 4d6" aria-label="Damage dice" size="9" hidden>
+      <input type="text" id="arDice" placeholder="detail: 2d8+6, grab on hit, Reflex DC 18" aria-label="Detail: damage, on-hit effect or check" title="Printed small after the name: damage with its modifier, what happens on a hit, the save or check it forces" size="22" maxlength="40" hidden>
       <input type="text" id="arMod" placeholder="+12" aria-label="Bonus or DC" size="6">
       <button class="btn" id="arAdd" type="button">Add</button>
       <span class="hint">Rows order themselves: reactions, actions, spells by rank, then skills by modifier.</span>

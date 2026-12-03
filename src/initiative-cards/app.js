@@ -28,18 +28,6 @@
   ];
   var SENSE = {}; SENSES.forEach(function(s){ SENSE[s[0]] = {name:s[1], label:s[2], ranged:s[3]}; });
   var COMMON_SENSES = ["darkvision","low-light","scent","tremorsense","greater-darkvision"];
-  /* action-cost glyphs, in the same 10-unit boxes as the speed icons: a diamond per action,
-     an open diamond for a free action, a curved arrow for a reaction (drawn, never a font —
-     Paizo's icon font may not be redistributed). */
-  var ACTICO = {
-    "1":"M5,0.6 L8.2,5 L5,9.4 L1.8,5 Z",
-    "2":"M3.2,0.6 L6.1,5 L3.2,9.4 L0.3,5 Z M6.8,0.6 L9.7,5 L6.8,9.4 L3.9,5 Z",
-    "3":"M2.2,1.4 L4.4,5 L2.2,8.6 L0,5 Z M5,1.4 L7.2,5 L5,8.6 L2.8,5 Z M7.8,1.4 L10,5 L7.8,8.6 L5.6,5 Z",
-    "free":"M5,0.6 L8.2,5 L5,9.4 L1.8,5 Z M5,2.6 L2.9,5 L5,7.4 L7.1,5 Z",
-    "f":"M5,0.6 L8.2,5 L5,9.4 L1.8,5 Z M5,2.6 L2.9,5 L5,7.4 L7.1,5 Z",
-    "reaction":"M8.6,9.2 C8.6,5.6 7.4,3.2 4.2,3.2 L4.2,5.6 L0.4,2.4 L4.2,0 L4.2,1.9 C8.4,1.9 10,5 10,9.2 Z",
-    "r":"M8.6,9.2 C8.6,5.6 7.4,3.2 4.2,3.2 L4.2,5.6 L0.4,2.4 L4.2,0 L4.2,1.9 C8.4,1.9 10,5 10,9.2 Z"
-  };
   /* Strike marks, set in the modifier box beside the bonus: a sword for melee, a bow for ranged. */
   var ATKICO = {
     melee:"M10,0 L9.6,2.2 L4.1,7.7 L2.3,5.9 L7.8,0.4 Z M0.9,5.1 L1.8,4.2 L5.8,8.2 L4.9,9.1 Z M2.1,7.1 L2.9,7.9 L0.8,10 L0,9.2 Z",
@@ -66,6 +54,49 @@
     var d = function(pts){ return "M" + pts.map(function(p){ return p.join(","); }).join(" L") + " Z"; };
     return d(outer.concat(inner)) + " " + d(head);
   })();
+  /* Action-cost marks, the same shapes the item, feat and hazard cards draw (after the Paizo glyphs,
+     drawn here, never a font — Paizo's icon font may not be redistributed): a small diamond notched
+     with a thick chevron, one more chevron per extra action; a hollow-cut diamond for a free action;
+     the swoosh for a reaction; and, for a passive ability, a solid diamond with a P cut out of it.
+     Every mark is 24 units tall and as wide as it needs (w). Each is a list of filled layers; a
+     "paper" layer is the white cut-out. Kept as M/L/C/Z paths so the screen and the PDF match. */
+  var COSTICO = (function(){
+    var f = function(v){ return Math.round(v * 1000) / 1000; };
+    var poly = function(pts){ return "M" + pts.map(function(q){ return f(q[0]) + "," + f(q[1]); }).join(" L") + " Z"; };
+    /* a polyline (x+1,3) (x+10,12) (x+1,21) stroked 5.2 wide with a mitred corner and square-cut
+       ends, as the outline of the stroke */
+    var chevron = function(x0, y0, x1, y1, x2, y2, sw){
+      var h = sw / 2, o = h / Math.SQRT2, mt = h * Math.SQRT2;
+      return poly([[x0 + o, y0 - o], [x1 + mt, y1], [x2 + o, y2 + o], [x2 - o, y2 - o], [x1 - mt, y1], [x0 - o, y0 + o]]);
+    };
+    var chev = function(x){ return chevron(x + 1, 3, x + 10, 12, x + 1, 21, 5.2); };
+    var dot = poly([[5, 7.5], [9.5, 12], [5, 16.5], [0.5, 12]]);
+    var big = poly([[12, 0.5], [23.5, 12], [12, 23.5], [0.5, 12]]);
+    var ink = function(p){ return {p:p}; }, paper = function(p){ return {p:p, paper:true}; };
+    return {
+      "1":{w:24, layers:[ink(dot), ink(chev(10))]},
+      "2":{w:35, layers:[ink(dot), ink(chev(10)), ink(chev(21))]},
+      "3":{w:46, layers:[ink(dot), ink(chev(10)), ink(chev(21)), ink(chev(32))]},
+      free:{w:24, layers:[ink(big), paper(poly([[7.5, 8.5], [11, 12], [7.5, 15.5], [4, 12]])), paper(chevron(10.5, 6, 16.5, 12, 10.5, 18, 3.4))]},
+      reaction:{w:24, layers:[ink(SWOOSH)]},
+      passive:{w:24, layers:[ink(big),
+        paper("M7.9,5.8 L13,5.8 C15,5.8 16.2,7.3 16.2,9.6 C16.2,11.9 15,13.4 13,13.4 L10.4,13.4 L10.4,18.2 L7.9,18.2 Z"),
+        ink("M10.4,7.9 L12.7,7.9 C13.6,7.9 14.1,8.6 14.1,9.6 C14.1,10.6 13.6,11.3 12.7,11.3 L10.4,11.3 Z")]}
+    };
+  })();
+  var COST_KEY = {"1":"1", "2":"2", "3":"3", free:"free", f:"free", reaction:"reaction", r:"reaction"};
+  /* the mark a row carries before its name, or null */
+  function rowMark(e){
+    if(e.k === "action") return COSTICO[COST_KEY[e.c] || "1"];
+    if(e.k === "reaction") return COSTICO.reaction;
+    if(e.k === "passive") return COSTICO.passive;
+    return null;
+  }
+  var MARK_EM = 1;   /* a mark's height, in the row's type size (the CSS .rico carries the same) */
+  function markSvg(g){
+    return '<svg class="rico" viewBox="0 0 ' + g.w + ' 24" aria-hidden="true">' +
+      g.layers.map(function(l){ return '<path' + (l.paper ? ' class="pp"' : '') + ' d="' + l.p + '"/>'; }).join("") + '</svg>';
+  }
   var SPICO = {
     land:"M0.6,8.4 L0.6,3.2 C0.6,2.3 1.2,1.7 2.1,1.7 L3.1,1.7 C3.9,1.8 4.5,2.4 4.8,3.2 C5.4,4.8 6.9,5.6 8.5,6.3 C9.4,6.7 9.8,7.2 9.8,7.9 L9.8,8.4 Z M0.6,8.75 L9.8,8.75 L9.8,10 L4.2,10 L4.2,9.45 L2.7,9.45 L2.7,10 L0.6,10 Z",
     fly:"M0,9.2 C0.8,4.2 4,1 10,0.4 C8.6,1.9 7.6,3 6.7,3.7 L8.8,3.5 C7.7,4.9 6.5,5.7 5.3,6.1 L7.1,6.3 C5.6,7.8 3.6,8.9 0,9.2 Z",
@@ -129,7 +160,7 @@
   function cardHtml(d, edit, opts){
     opts = opts || {}; var flipped = !!opts.flip;
     /* no immunities, resistances or weaknesses: the strip is left off a printed card and the blocks below close up */
-    /* the strip always prints (it keeps the layout steady); an empty entry just drops its label off a printed card */
+    /* the strip keeps its place (the layout stays steady); with nothing in it, its box isn't drawn */
     var showIrw = true, dy = 0;
     d = d || {};
     var ce = edit ? ' contenteditable="true" spellcheck="false"' : '';
@@ -170,16 +201,15 @@
           '<div class="senses"' + (edit ? ' id="senseLine" tabindex="0" role="button" aria-label="Edit senses"' : '') + '>' + sensesHtml(normSenses(d)) + '</div></div>' +
         '<div class="blk rec" ' + pos(r.x, r.y + dy, r.w, r.capH + r.rowH) + '><span class="cap" style="height:' + pt(r.capH) + '">Recall info</span>' +
           '<div class="row">' + fld("recall", "fit", "Skill DC") + '</div></div>' +
-        (showIrw ? '<div class="irw" ' + pos(G.irw.x, G.irw.y, G.irw.w, G.irw.h) + '><div class="irw-in">' +
+        (showIrw ? '<div class="irw' + (hasIrw(d) ? '' : ' no-irw') + '" ' + pos(G.irw.x, G.irw.y, G.irw.w, G.irw.h) + '><div class="irw-in">' +
           irwHtml(d) + '</div></div>' : '') +
       '</div></article>';
   }
-  /* ---------------- the ten rows: reactions, actions, spells, then skills ----------------
+  /* ---------------- the ten rows: reactions, actions, passives, spells, then skills ----------------
      The card's row block is one ordered list, not a skill list: reactions first, then actions,
-     then spells lowest rank first, then skills by modifier, highest first. Whatever doesn't fit
+     then passive abilities, then spells lowest rank first, then skills by modifier, highest first. Whatever doesn't fit
      is still kept on the card's record and listed in the editor under the rows panel.
      Stored as `extras` (everything that isn't a skill) alongside the existing `skills`. */
-  var ACT_COST = {r:"reaction", f:"free", 1:"one", 2:"two", 3:"three"};
   var ORD = ["1st","2nd","3rd","4th","5th","6th","7th","8th","9th","10th"];
   /* an earlier artifact build stored `attacks` ({k:"melee"|"ranged", hit, dmg} or {k:"reaction", n});
      read them as rows when a card has no `extras` yet */
@@ -192,17 +222,37 @@
     }).filter(Boolean);
   }
   /* the dice a row prints between its name and its box: just the NdX, e.g. "4d6" out of "4d6+8 fire" */
-  function diceOf(s){ var q = /(\d+)\s*d\s*(\d+)/i.exec(String(s || "")); return q ? q[1] + "d" + q[2] : ""; }
+  /* the damage an import puts in a row's detail: the dice and any flat modifier, e.g. "2d8+4" out of "2d8+4 fire" */
+  function diceOf(s){
+    var q = /(\d+)\s*d\s*(\d+)(?:\s*([+-])\s*(\d+))?/i.exec(String(s || ""));
+    return q ? q[1] + "d" + q[2] + (q[3] ? q[3] + q[4] : "") : "";
+  }
+  /* A row's detail, printed small between its name and its box: whatever the GM types — damage with
+     its modifier ("2d8+6"), a rider ("grab on hit"), the check it forces ("Reflex DC 18"). Kept short. */
+  function detailOf(s){ return String(s || "").replace(/\s+/g, " ").trim().slice(0, 40); }
   /* a reaction with no stance given: defensive if its name reads like one, offensive otherwise */
   function reactStance(n){ return /shield|block|deflect|parry|dodge|ward|guard|wriggle|evade|retreat|protect|brace|sidestep|avoid|escape/i.test(n || "") ? "def" : "off"; }
+  /* Archives of Nethys copies its action icons as text — "[one-action]", "[two-actions]", "[reaction]"…
+     Read as the parser's short tokens, and never left in a name (cards saved before this kept them). */
+  var COST_WORDS = [[/\[(?:one|single|1)[- ]actions?\]|◆(?!◆)/gi, "[1]"], [/\[(?:two|2)[- ]actions?\]|◆◆(?!◆)/gi, "[2]"],
+    [/\[(?:three|3)[- ]actions?\]|◆◆◆/gi, "[3]"], [/\[free[- ]actions?\]|◇/gi, "[free]"], [/\[reactions?\]|⬲/gi, "[reaction]"]];
+  function costTokens(s){
+    s = String(s || "");
+    /* longest runs first, so ◆◆◆ isn't read as three single diamonds */
+    [2, 1, 0, 3, 4].forEach(function(i){ s = s.replace(COST_WORDS[i][0], " " + COST_WORDS[i][1] + " "); });
+    return s.replace(/[ \t]{2,}/g, " ");
+  }
+  function stripCost(n){
+    return costTokens(n).replace(/\s*\[(?:\d|free|reaction)\]\s*/gi, " ").replace(/\s+/g, " ").trim();
+  }
   function normExtras(d){
     return (Array.isArray(d.extras) ? d.extras : oldAttacks(d)).map(function(e){
       e = e || {};
       var k = e.k || "action";
       var a = k === "reaction" ? (e.a === "def" || e.a === "off" ? e.a : reactStance(e.n))
             : k === "action" && (e.a === "melee" || e.a === "ranged") ? e.a : "";
-      return {k:k, n:e.n || "", m:e.m || "", c:e.c || "", lvl:+e.lvl || 0, a:a,
-              d:k === "action" || k === "reaction" ? diceOf(e.d) : ""};
+      return {k:k, n:stripCost(e.n), m:e.m || "", c:e.c || "", lvl:+e.lvl || 0, a:a,
+              d:k !== "skill" ? detailOf(e.d) : ""};
     }).filter(function(e){ return e.n || e.m; });
   }
   /* what sits in a row's box beside the bonus: a bow or sword on a Strike, a sword (offensive) or
@@ -223,6 +273,7 @@
     var take = function(f){ ex.filter(f).forEach(function(e){ out.push(e); }); };
     take(function(e){ return e.k === "reaction"; });
     take(function(e){ return e.k === "action"; });
+    take(function(e){ return e.k === "passive"; });
     ex.filter(function(e){ return e.k === "spell"; })
       .sort(function(a, b){ return (a.lvl || 0) - (b.lvl || 0); })
       .forEach(function(e){ out.push(e); });
@@ -237,14 +288,12 @@
   }
   function rowHtml(e, i, edit){
     var ce = edit ? ' contenteditable="true" spellcheck="false"' : '';
-    /* before the name: the action diamonds, the reaction swoosh, or a spell's rank */
-    var mark = e.k === "action"
-      ? '<svg class="rico" viewBox="0 0 10 10" aria-hidden="true"><path d="' + (ACTICO[e.c] || ACTICO["1"]) + '"/></svg>'
-      : e.k === "reaction"
-      ? '<svg class="rico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SWOOSH + '"/></svg>'
-      : (rowLabel(e) ? '<span class="rlvl">' + rowLabel(e) + '</span>' : "");
+    /* before the name: the action-cost mark, the reaction swoosh, the passive P, or a spell's rank */
+    var g = rowMark(e);
+    var mark = g ? markSvg(g) : (rowLabel(e) ? '<span class="rlvl">' + rowLabel(e) + '</span>' : "");
     /* after the name, before the box: the damage dice */
-    var dice = e.d ? '<span class="rdice">' + esc(e.d) + '</span>' : "";
+    var dice = e.d || (edit && e.k !== "skill" && e.n)
+      ? '<span class="fld fit rdice" data-f="sk' + i + 'd"' + ce + (edit ? ' data-ph="+ detail" title="Damage with its modifier, on-hit effects, the save it forces…"' : '') + '>' + esc(e.d) + '</span>' : "";
     var mod = '<span class="fld fit m" data-f="sk' + i + 'm"' + ce + '>' + esc(e.m) + '</span>';
     var bi = boxIcon(e);
     if(bi)
@@ -600,7 +649,8 @@
     root.querySelectorAll(".card").forEach(function(card){
       var box = card.querySelector(".irw"), el = box && box.querySelector(".irw-in"); if(!el) return;
       el.style.fontSize = ""; el.style.lineHeight = ""; box.style.height = pt(G.irw.h);
-      var need = box.clientHeight ? el.scrollHeight / box.clientHeight * G.irw.h : G.irw.h;
+      var empty = !el.textContent.trim(); box.classList.toggle("no-irw", empty);
+      var need = box.clientHeight && !empty ? el.scrollHeight / box.clientHeight * G.irw.h : G.irw.h;
       var H = Math.max(G.irw.h, Math.min(G.irw.max, Math.ceil(need + 1)));
       box.style.height = pt(H);
       var base = parseFloat(getComputedStyle(el).fontSize), lh = parseFloat(getComputedStyle(el).lineHeight), sc = 1;
@@ -672,7 +722,10 @@
   /* the fields are one-line textareas that grow as a long list wraps; pasted line breaks become commas */
   function readIrw(d){ IRW.forEach(function(q){ d[q[0]] = $(q[0] + "In").value.replace(/\s*\n+\s*/g, ", ").replace(/\s+/g, " ").trim(); }); return d; }
   function setIrw(d){ IRW.forEach(function(q){ var el = $(q[0] + "In"); el.value = d[q[0]] || ""; growField(el); }); renderIrw(d); }
-  function renderIrw(d){ cardbox.querySelector(".irw-in").innerHTML = irwHtml(d); }
+  function renderIrw(d){
+    cardbox.querySelector(".irw-in").innerHTML = irwHtml(d);
+    cardbox.querySelector(".irw").classList.toggle("no-irw", !hasIrw(d));
+  }
   function growField(el){ el.style.height = "auto"; el.style.height = (el.scrollHeight + 2) + "px"; }
   IRW.forEach(function(q){ $(q[0] + "In").addEventListener("input", function(){ growField(this); renderIrw(readIrw({})); fitAll(cardbox); saveDraftSoon(); }); });
   window.addEventListener("resize", function(){ IRW.forEach(function(q){ growField($(q[0] + "In")); }); });
@@ -972,7 +1025,8 @@
       var e = (shownRows || [])[i] || {k:"skill", n:"", m:"", c:"", lvl:0};
       var n = textOf(field("sk" + i + "n")).trim(), m = textOf(field("sk" + i + "m")).trim();
       if(!n && !m) continue;
-      out.push({k:e.k, n:n, m:m, c:e.c || "", lvl:e.lvl || 0, a:e.a || "", d:e.d || ""});
+      var de = field("sk" + i + "d"), d = de ? detailOf(textOf(de)) : (e.d || "");
+      out.push({k:e.k, n:n, m:m, c:e.c || "", lvl:e.lvl || 0, a:e.a || "", d:e.k !== "skill" ? d : ""});
     }
     return out.concat(hiddenRows || []);
   }
@@ -980,7 +1034,7 @@
   function readExtras(){ return readRows().filter(function(e){ return e.k !== "skill"; }); }
   function sortRows(){ setRows(cardRows({skills:readSkills(), extras:readExtras()})); }
   /* The rows panel: what is on the card, in order, and what did not fit. */
-  var ROW_LABEL = {reaction:"Reaction", action:"Action", spell:"Spell", skill:"Skill"};
+  var ROW_LABEL = {reaction:"Reaction", action:"Action", passive:"Passive", spell:"Spell", skill:"Skill"};
   function rowChip(e, on, i){
     var b = document.createElement("button");
     b.type = "button"; b.className = "chip row-chip" + (on ? " on" : " off"); b.dataset.row = i;
@@ -1027,13 +1081,13 @@
     var k = $("arKind").value, skill = k === "skill", lore = skill && $("arSkill").value === "Lore";
     $("arCost").hidden = k !== "action" && k !== "melee" && k !== "ranged";
     $("arStance").hidden = k !== "reaction";
-    $("arDice").hidden = k !== "action" && k !== "melee" && k !== "ranged" && k !== "reaction";
+    $("arDice").hidden = k === "skill";
     $("arRank").hidden = k !== "spell";
     $("arSkill").hidden = !skill;
     $("arName").hidden = skill && !lore;
     $("arName").placeholder = lore ? "Lore subject" : k === "melee" || k === "ranged" ? "Weapon" : "Name";
     var strike = k === "melee" || k === "ranged";
-    $("arMod").placeholder = k === "spell" ? "DC 20" : strike ? "to hit +12" : k === "reaction" || k === "action" ? "(optional)" : "+12";
+    $("arMod").placeholder = k === "spell" ? "DC 20" : strike ? "to hit +12" : k === "reaction" || k === "action" || k === "passive" ? "(optional)" : "+12";
     $("arMod").setAttribute("aria-label", k === "spell" ? "Spell DC" : strike ? "Attack modifier (to hit)" : "Bonus");
     $("arMod").title = strike ? "The Strike's attack modifier: the bonus to hit" : "";
   }
@@ -1050,16 +1104,17 @@
     if(!n){ $("arName").focus(); return; }
     /* a Strike needs its attack modifier: that is what goes in its box */
     if((k === "melee" || k === "ranged") && !m){ $("arMod").focus(); toast("Add the Strike's modifier to hit"); return; }
-    if(/^\d/.test(m) && k !== "spell") m = "+" + m;
+    if(/^\d/.test(m) && k !== "spell" && k !== "passive") m = "+" + m;
     var all = readRows(), e;
     if(k === "skill"){
       /* a skill already on the card just takes the new bonus */
       all = all.filter(function(r){ return !(r.k === "skill" && r.n.toLowerCase() === n.toLowerCase()); });
       e = {k:"skill", n:n, m:m, c:"", lvl:0, a:""};
     }
-    else if(k === "spell") e = {k:"spell", n:n, m:m, c:"", lvl:+$("arRank").value || 1, a:""};
-    else if(k === "reaction") e = {k:"reaction", n:n, m:m, c:"reaction", lvl:0, a:$("arStance").value, d:diceOf($("arDice").value)};
-    else e = {k:"action", n:n, m:m, c:$("arCost").value, lvl:0, a:k === "melee" || k === "ranged" ? k : "", d:diceOf($("arDice").value)};
+    else if(k === "spell") e = {k:"spell", n:n, m:m, c:"", lvl:+$("arRank").value || 1, a:"", d:detailOf($("arDice").value)};
+    else if(k === "passive") e = {k:"passive", n:n, m:m, c:"", lvl:0, a:"", d:detailOf($("arDice").value)};
+    else if(k === "reaction") e = {k:"reaction", n:n, m:m, c:"reaction", lvl:0, a:$("arStance").value, d:detailOf($("arDice").value)};
+    else e = {k:"action", n:n, m:m, c:$("arCost").value, lvl:0, a:k === "melee" || k === "ranged" ? k : "", d:detailOf($("arDice").value)};
     all.push(e);
     setRows(cardRows({skills:all.filter(function(r){ return r.k === "skill"; }),
                       extras:all.filter(function(r){ return r.k !== "skill"; })}));
@@ -1080,7 +1135,7 @@
   [$("arName"), $("arMod"), $("arDice")].forEach(function(el){ el.addEventListener("keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); addRow(); } }); });
   /* Typed names fall into place once you leave the field. */
   cardbox.addEventListener("focusout", function(e){
-    var t = e.target; if(!t || !t.dataset || !/^sk\d+[nm]$/.test(t.dataset.f || "")) return;
+    var t = e.target; if(!t || !t.dataset || !/^sk\d+[nmd]$/.test(t.dataset.f || "")) return;
     var before = JSON.stringify(readSkills()); sortRows();
     if(JSON.stringify(readSkills()) !== before){ refresh(); saveDraft(); }
   });
@@ -1102,9 +1157,39 @@
       .replace(/\bdarkvision\b/i, "DV").replace(/low-light vision/i, "LLV").replace(/\bfeet\b/gi, "ft")
       .replace(/\s+/g, " ").trim();
   }
+  /* the lines of a stat block that are never an ability */
+  var NOT_ABILITY = /^(?:Perception|Languages|Skills|Str|Items|AC|HP|Fort|Ref|Will|Immunities|Resistances|Weaknesses|Speed|Melee|Ranged|Rituals|Trigger|Effect|Requirements?|Frequency|Critical Success|Critical Failure|Success|Failure|Saving Throw|Stage \d|Onset|Maximum Duration|Recall Knowledge|Source|Level|Activate|Heightened|Cantrips|Constant|Note|Sidebar|Related|Creature Family|Monster Core|Bestiary|Legacy|Remaster|Access|Price|Usage|Bulk)\b|\bSpells\b/;
+  /* the word a PF2e ability's text usually opens with, right after the bold name */
+  var OPENERS = {"A":1, "An":1, "The":1, "This":1, "These":1, "That":1, "When":1, "Whenever":1, "If":1, "Each":1, "Any":1,
+    "Its":1, "It":1, "While":1, "Creatures":1, "Once":1, "As":1, "After":1, "Until":1, "All":1, "Every":1, "Enemies":1,
+    "Allies":1, "You":1, "Your":1, "Some":1, "Damage":1, "Attacks":1, "On":1, "For":1, "In":1};
+  var LEADS = {"Trigger":1, "Effect":1, "Requirements":1, "Requirement":1, "Frequency":1};
+  function passiveName(l){
+    if(NOT_ABILITY.test(l)) return "";
+    var tok = l.split(/\s+/), run = [], i = 0;
+    var cap = function(w){ return /^[A-Z][\w'’-]*$/.test(w || ""); };
+    while(i < tok.length && (cap(tok[i]) || (/^(of|the|and|in|on|to|with|from)$/.test(tok[i]) && run.length && cap(tok[i + 1])))){
+      if(LEADS[tok[i]]) break;
+      run.push(tok[i]); i++;
+    }
+    if(!run.length || run.length > 6) return "";
+    var next = tok[i];
+    if(next === undefined) return "";   /* a name on a line of its own is a heading (a sidebar, a family), not an ability */
+    if(LEADS[next] || /^\(/.test(next)) return run.join(" ");
+    if(/^\d/.test(next)) return tok.length > i + 1 ? run.join(" ") : "";   /* "Regeneration 15 (…)", not a "Name 2" list entry */
+    /* "Embed Quill A creature …": the last capitalised word opens the sentence */
+    if(run.length >= 2 && /^[a-z]/.test(next) && OPENERS[run[run.length - 1]] && !OPENERS[run[0]]) return run.slice(0, -1).join(" ");
+    return "";
+  }
   function parseStatBlock(text){
-    var t = String(text || "").replace(/\r/g, "").replace(/[–−]/g, "-").replace(/ /g, " ");
+    var t = costTokens(String(text || "").replace(/\r/g, "").replace(/[–−]/g, "-").replace(/ /g, " "));
     var lines = t.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
+    /* a name marked "Name ¦ text" (Demiplane's bold lead-ins, see dpText): remember it, then read the line plainly */
+    var bold = lines.map(function(l, i){
+      var q = /^([^¦]{1,60}?)\s*¦\s*(.*)$/.exec(l); if(!q) return "";
+      lines[i] = (q[1] + " " + q[2]).trim(); return q[1];
+    });
+    lines = lines.map(function(l){ return l.replace(/\s*¦\s*/g, " "); });
     var out = {skills:[], extras:[]}, lvl = null, li = -1, m;
     for(var i = 0; i < lines.length; i++){
       m = /^(.*?)\s*\bCreature\s+(-?\d+)\b\s*$/i.exec(lines[i]);
@@ -1124,7 +1209,8 @@
       out.per = (m[1][0] === "-" ? "" : "+") + parseInt(m[1], 10);
       out.senses = sortSenses(m[2].split(/[;,]\s*/).map(senseOf).filter(Boolean));
     }
-    lines.forEach(function(l){
+    var i0 = pi >= 0 ? pi : -1, seen = {};
+    lines.forEach(function(l, li2){
       if((m = /^Skills\s+(.*)$/i.exec(l))){
         m[1].replace(/\([^)]*\)/g, "").split(/,\s*/).forEach(function(s){
           var q = /^(.+?)\s*([+-])\s*(\d+)/.exec(s.trim()); if(!q) return;   /* "Stealth+ 23" happens in the source data */
@@ -1140,12 +1226,31 @@
         if(q2) out.extras.push({k:"action", c:m[2] || "1", n:titleCase(q2[1].trim()), m:q2[2] + q2[3], lvl:0, a:m[1].toLowerCase(),
                                 d:diceOf((/Damage\s+(.*)$/i.exec(m[3]) || [])[1])});
       }
-      /* A named ability with a cost icon: "Wriggle [reaction] Trigger …"; its dice are the first NdX on the line */
-      else if((m = /^(.{2,40}?)\s*\[(\d|free|reaction)\]/.exec(l))){
-        var nm = m[1].replace(/[;:,]\s*$/, "").trim();
-        if(nm && !/^(melee|ranged|speed|skills|perception|ac|hp)$/i.test(nm))
-          out.extras.push({k:m[2] === "reaction" ? "reaction" : "action", c:m[2], n:titleCase(nm), m:"", lvl:0,
-                           a:m[2] === "reaction" ? reactStance(nm) : "", d:diceOf(l.slice(m[0].length))});
+      /* Named abilities with a cost icon: "Rearward Rush [2] Effect …", "Wriggle [reaction] Trigger …".
+         Found anywhere a sentence can start, since a paste can run two abilities onto one line;
+         a variable cost ("[1] to [3]") takes the first. Dice: the first NdX after the name. */
+      else if(li2 > i0 && /\[(?:\d|free|reaction)\]/.test(l)){
+        var re = /(?:^|[.!?]\s*)([A-Z][\w'’-]*(?:\s+(?:of|the|and|in|on|to|with|from|[A-Z][\w'’-]*))*)\s*\[(\d|free|reaction)\]/g, mm;
+        while((mm = re.exec(l))){
+          var nm = mm[1].trim();
+          if(/^(melee|ranged|speed|skills|perception|ac|hp)$/i.test(nm) || seen[nm.toLowerCase()]) continue;
+          seen[nm.toLowerCase()] = 1;
+          var after = l.slice(re.lastIndex), next = after.search(/[.!?]\s*[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)*\s*\[(?:\d|free|reaction)\]/);
+          out.extras.push({k:mm[2] === "reaction" ? "reaction" : "action", c:mm[2], n:titleCase(nm), m:"", lvl:0,
+                           a:mm[2] === "reaction" ? reactStance(nm) : "", d:diceOf(next >= 0 ? after.slice(0, next) : after)});
+        }
+      }
+      /* Passive abilities: a line that opens with a name and no cost icon — "Quills A creature that hits…",
+         "Frightful Presence (aura, …) 90 feet", "Regeneration 15 (deactivated by …)". Kept to the
+         stat block (after Perception) and to names followed by a sentence's usual first word, a
+         bracket or a number, so description text stays out. The box takes a DC when the line gives one. */
+      else if(li2 > i0){
+        var pn = bold[li2] ? (NOT_ABILITY.test(bold[li2]) || /^[a-z]/.test(bold[li2]) ? "" : bold[li2]) : passiveName(l);
+        if(pn && !seen[pn.toLowerCase()] && pn.toLowerCase() !== String(out.name || "").toLowerCase()){
+          seen[pn.toLowerCase()] = 1;
+          var dcm = /\bDC\s+(\d+)/.exec(l);
+          out.extras.push({k:"passive", c:"", n:titleCase(pn), m:dcm ? "DC " + dcm[1] : "", lvl:0, a:"", d:diceOf(l.slice(pn.length))});
+        }
       }
       /* Spells: "Primal Innate Spells DC 36; 3rd wall of wind; 2nd gust of wind (at will), obscuring mist" */
       if((m = /^(?:[A-Z][a-z]+\s+)*Spells\b\s*(.*)$/.exec(l))){
@@ -1220,12 +1325,12 @@
      page fetches the stat block and the official art itself. The claude.ai artifact can't make
      outbound requests, so there a link still goes to Claude (queueLink). Unofficial API: if it ever
      changes, the paste-the-page-text route below keeps working. */
-  var DP_API = "https://apiv4.demiplane.com/v1/graphql", DP_SITE = "https://app.demiplane.com/nexus/pathfinder2e/creatures/";
+  var DP_API = "https://apiv4.demiplane.com/v1/graphql", DP_SITE = "https://app.demiplane.com/nexus/pathfinder2e/creature/";
   var DP_FIELDS = "id name level traits element_display element_image is_legacy elementDisplayByElementDisplayId { slug }";
   var DP_WHERE = 'category:{_eq:"creature"}, nexus:{slug:{_eq:"pathfinder2e"}}';
   function canFetch(){ return !(window.claude && window.claude.use); }
   function dpQuery(query, variables){
-    return fetch(DP_API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({query:query, variables:variables})})
+    return TB.dpFetch(DP_API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({query:query, variables:variables})})
       .then(function(r){ if(!r.ok) throw new Error("Demiplane answered " + r.status); return r.json(); })
       .then(function(j){ if(j.errors) throw new Error(j.errors[0].message); return (j.data && j.data.demiplane_element_display_version) || []; });
   }
@@ -1243,6 +1348,8 @@
     var COST = {"single action":"1", "two actions":"2", "three actions":"3", "free action":"free", "reaction":"reaction"};
     ta.innerHTML = String(v.element_display || "")
       .replace(/<span[^>]*aria-label="([^"]*)"[^>]*>\s*<\/span>/gi, function(m, a){ var c = COST[a.toLowerCase()]; return c ? " [" + c + "] " : " "; })
+      /* each entry's bold lead-in is its name: mark it so the parser needn't guess where the name ends */
+      .replace(/<p[^>]*>\s*<strong>\s*([^<]+?)\s*<\/strong>/gi, "<p>$1 ¦ ")
       .replace(/<\/p>/gi, "\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "");
     var traits = String(v.traits || "").split(",").map(function(t){ return t.split("|")[0].trim(); }).filter(Boolean);
     return v.name + " Creature " + v.level + "\n" + traits.join(" ") + "\n" + ta.value;
@@ -1273,7 +1380,7 @@
     u = String(u || "").trim(); if(!u) return null;
     if(!/^https?:\/\//i.test(u)) u = "https://" + u;
     var m;
-    if((m = /^https?:\/\/(?:app\.)?demiplane\.com\/nexus\/pathfinder2e\/creatures\/([^/?#]+)/i.exec(u)))
+    if((m = /^https?:\/\/(?:app\.)?demiplane\.com\/nexus\/pathfinder2e\/creatures?\/([^/?#]+)/i.exec(u)))
       return {url:u, kind:"demiplane", label:"Demiplane", ref:m[1], name:titleCase(m[1].replace(/-rm$/, "").replace(/-/g, " "))};
     if((m = /^https?:\/\/2e\.aonprd\.com\/(Monsters|NPCs)\.aspx\?(?:.*&)?ID=(\d+)/i.exec(u)))
       return {url:u, kind:"aon", label:"Archives of Nethys", ref:m[1] + " #" + m[2], name:m[1].replace(/s$/, "") + " " + m[2]};
@@ -1818,24 +1925,36 @@
     cardRows(d).slice(0, s.n).forEach(function(sk, k){
       var base = oy2 + s.y + k * s.rowH + s.baseline;
       var lvl = sk.k === "spell" ? rowLabel(sk) : "";
-      /* the mark before the name: diamonds (10-unit box) or the reaction swoosh (24-unit box) */
-      var glyph = sk.k === "action" ? {p:ACTICO[sk.c] || ACTICO["1"], u:10} : sk.k === "reaction" ? {p:SWOOSH, u:24} : null;
+      /* the mark before the name: the action-cost mark, reaction swoosh or passive P (24 units tall) */
+      var glyph = rowMark(sk);
       var rmid = oy2 + s.y + k * s.rowH + s.rowH / 2;
       var icon = function(path, unit, x, w){
         pathSegs(path).forEach(function(p){
           pdf.lines(p.segs, X + x + p.start[0] * w / unit, Y + rmid - w / 2 + p.start[1] * w / unit, [w / unit, w / unit], "F", true);
         });
       };
+      /* a mark h tall with its left edge at x: its layers in turn, the cut-outs in white */
+      var markAt = function(g, x, h){
+        g.layers.forEach(function(l){
+          if(l.paper){ pdf.setFillColor(255, 255, 255); pdf.setDrawColor(255, 255, 255); } else accent();
+          icon(l.p, 24, x, h);
+        });
+        ink();
+      };
       if(sk.n){
         /* right to left: the dice against the box, then the name, then its mark */
         var dsz = s.size * 0.72, dw = 0;
-        if(sk.d){ font("normal", dsz); dw = tw(sk.d) + s.size * 0.25; }
-        var mark = glyph ? s.size * 0.78 + s.size * 0.25 : 0;
+        if(sk.d){
+          font("normal", dsz);
+          for(var ds = 1; ds > 0.5 && tw(sk.d) > s.labelW * 0.5; ds -= 0.05){ dsz = s.size * 0.72 * ds; font("normal", dsz); }
+          dw = tw(sk.d) + s.size * 0.25;
+        }
+        var mh = s.size * MARK_EM, mark = glyph ? mh * glyph.w / 24 + s.size * 0.2 : 0;
         if(lvl){ font("normal", s.size * 0.62, "Caps"); mark = tw(lvl) + s.size * 0.25; }
         var right = s.x + s.labelW - dw;
         var sz = fit(sk.n, s.labelW - dw - mark, s.size); font("bold", sz);
         var nw = tw(sk.n), x0 = right - nw - mark;
-        if(glyph){ accent(); icon(glyph.p, glyph.u, x0, sz * 0.78); ink(); }
+        if(glyph) markAt(glyph, x0, mh);
         else if(lvl){ accent(); font("normal", s.size * 0.62, "Caps"); text(lvl, x0, base - s.size * 0.08); ink(); }
         font("bold", sz); text(sk.n, right, base, {align:"right"});
         if(sk.d){ font("normal", dsz); text(sk.d, s.x + s.labelW, base, {align:"right"}); }
@@ -1865,7 +1984,8 @@
       if(total * lh + 2 * w.pad <= w.max + 0.5) break;
     }
     var irwH = Math.max(w.h, Math.min(w.max, Math.ceil(total * lh + 2 * w.pad + 1))), dl = irwH - w.h;
-    pdf.setLineWidth(1); rect(w.x, wy, w.w, irwH, "S");
+    /* no immunities, resistances or weaknesses: no box at all */
+    if(entries.length){ pdf.setLineWidth(1); rect(w.x, wy, w.w, irwH, "S"); }
     var k = 0;
     blocks.forEach(function(lines2){
       lines2.forEach(function(ln){

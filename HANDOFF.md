@@ -39,7 +39,9 @@ The site is still the product; the artifacts follow it.
 
 - **Demiplane** is read directly from the browser — link or just a creature name. Their GraphQL
   API (`https://apiv4.demiplane.com/v1/graphql`) answers with no login and allows any origin;
-  `element_display` is the stat block HTML, `element_image` the official art, served with open
+  the stat block HTML (`element_display`) now comes only from `slsElementToolTip(category, nexusId:1, slug)`
+  (dropped from the version table late 2026; `TB.dpFetch` in `toolbag-core.js` papers over it for every tool), creature links are
+  `/nexus/pathfinder2e/creature/<slug>` (singular; plural still accepted), `element_image` the official art, served with open
   CORS from `images.demiplane.com/<path>?format=webp&width=900`. Query details in
   `src/initiative-cards/app.js` (`fetchDemiplane`). **Unofficial API** — if it changes, the
   paste-the-page-text import still works and is the fallback.

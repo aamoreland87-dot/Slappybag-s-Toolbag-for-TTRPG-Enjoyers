@@ -1025,10 +1025,10 @@ function dpBlockText(v){
   return v.name + " Creature " + v.level + "\n" + traits.join(" ") + "\n" + ta.value.replace(/\n{3,}/g, "\n\n").trim();
 }
 $("pfetch").onclick = function(){
-  var m = /\/creatures\/([^/?#]+)/.exec(sel.source || ""), b = this;
+  var m = /\/creatures?\/([^/?#]+)/.exec(sel.source || ""), b = this;
   if(!m){ $("pfetchn").textContent = "The card's link isn't a Demiplane creature page."; return; }
   b.disabled = true; $("pfetchn").textContent = "Asking Demiplane…";
-  fetch(DP_API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({
+  TB.dpFetch(DP_API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({
     query:'query($slug:String!){ demiplane_element_display_version(order_by:{version_number:desc}, where:{elementDisplayByElementDisplayId:{slug:{_eq:$slug}, category:{_eq:"creature"}, nexus:{slug:{_eq:"pathfinder2e"}}}}, limit:1){ name level traits element_display } }',
     variables:{slug:decodeURIComponent(m[1])}})})
     .then(function(r){ if(!r.ok) throw new Error("Demiplane answered " + r.status); return r.json(); })

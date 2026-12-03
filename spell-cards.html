@@ -1869,7 +1869,7 @@ p.empty{text-align:center; color:var(--ink-3); font-style:italic; padding:3rem 1
   function canFetch(){ return !(window.claude && window.claude.use); }
   function dpSpell(name){
     var q = function(pattern){
-      return fetch(DP_API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({
+      return TB.dpFetch(DP_API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({
         query:'query($n:String!){ demiplane_element_display_version(order_by:{version_number:desc}, where:{name:{_ilike:$n}, elementDisplayByElementDisplayId:{category:{_in:["spell","ritual"]}, nexus:{slug:{_eq:"pathfinder2e"}}}}, limit:12){ name level traits element_display is_legacy activation_unit activation_value } }',
         variables:{n:pattern}})})
         .then(function(r){ if(!r.ok) throw new Error("Demiplane answered " + r.status); return r.json(); })

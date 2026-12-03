@@ -38,6 +38,45 @@
     url:"https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js",
     sri:"sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3"
   };
+  /* ---------------- Demiplane ----------------
+     Demiplane's GraphQL API (unofficial) stopped serving a stat block's HTML (`element_display`) on
+     demiplane_element_display_version in late 2026; it now comes only from the tooltip query,
+     slsElementToolTip(category, nexusId, slug). TB.dpFetch is a drop-in for fetch(DP_API, {body:{query,
+     variables}}): it runs the query without element_display, then fills element_display on each row
+     from the tooltip, and answers like a fetch Response, so the tools' code around it is unchanged. */
+  TB.DP_NEXUS_PF2E = 1;   /* pathfinder2e's nexus id (demiplane_nexus where slug = "pathfinder2e") */
+  TB.dpFetch = function(api, init){
+    var body = JSON.parse(init.body), q = body.query;
+    var wants = /\belement_display\b(?![_A-Za-z])/.test(q);
+    if(wants){
+      q = q.replace(/\s*\belement_display\b(?![_A-Za-z])/g, " ")
+           .replace(/(limit:\s*\d+\s*\)\s*\{)/, "$1 _dp: elementDisplayByElementDisplayId { slug category } ");
+    }
+    var post = function(query, variables){
+      return fetch(api, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({query:query, variables:variables || {}})})
+        .then(function(r){ if(!r.ok) throw new Error("Demiplane answered " + r.status); return r.json(); });
+    };
+    /* one tooltip per entry: a query's versions of the same entry share its slug, and the tooltip
+       always answers with the entry's current version */
+    var seen = {};
+    var display = function(row){
+      if(!row._dp || !row._dp.slug) return Promise.resolve();
+      var key = row._dp.category + "/" + row._dp.slug;
+      if(seen[key]) return seen[key].then(function(d){ row.element_display = d; });
+      return (seen[key] = post('query($c:String!,$n:bigint!,$s:String!){ slsElementToolTip(category:$c, nexusId:$n, slug:$s){ data{ elementDisplayVersion{ element_display } } } }',
+                  {c:row._dp.category, n:TB.DP_NEXUS_PF2E, s:row._dp.slug})
+        .then(function(j){
+          var v = j && j.data && j.data.slsElementToolTip && j.data.slsElementToolTip.data && j.data.slsElementToolTip.data.elementDisplayVersion;
+          return (row.element_display = (v && v.element_display) || "");
+        }, function(){ return (row.element_display = ""); }));
+    };
+    return post(q, body.variables).then(function(j){
+      var rows = j && j.data && j.data.demiplane_element_display_version;
+      var done = wants && !j.errors && Array.isArray(rows) ? Promise.all(rows.map(display)) : Promise.resolve();
+      return done.then(function(){ return {ok:true, status:200, json:function(){ return Promise.resolve(j); }}; });
+    });
+  };
+
   /* A canvas as a data: URL for the PDF: JPEG when every pixel is opaque (photos and painted art
      come out several times smaller), PNG when anything is transparent (knocked-out backgrounds). */
   TB.canvasData = function(cv){

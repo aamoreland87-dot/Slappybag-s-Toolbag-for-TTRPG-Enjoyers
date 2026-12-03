@@ -115,6 +115,9 @@
 
 /* immunities / resistances / weaknesses strip */
 .irw{border:1pt solid #000; overflow:hidden}
+/* no immunities, resistances or weaknesses: no box on the card; the editor keeps a faint outline to show where they'd go */
+.irw.no-irw{border-color:transparent}
+.editor .irw.no-irw{border:.75pt dashed #c8c8c8}
 .irw-in{text-align:left; font-size:7.2pt; line-height:7.7pt; padding:1.5pt 2pt; font-weight:400; white-space:normal; overflow-wrap:anywhere}
 .irw-in b{font-family:var(--font-caps,sans-serif); font-weight:400; font-size:.85em; letter-spacing:.06em; text-transform:uppercase; color:var(--card-accent)}
 .irw-in .irwl{display:block}
@@ -141,8 +144,10 @@
 
 /* rows: a reaction, action or spell sits in the same row a skill would, with its cost glyph or rank */
 .skills .sk.ex .n{font-weight:700}
-.rico{width:.78em; height:.78em; display:inline-block; vertical-align:-.08em; margin-right:.25em}
+/* the action-cost / reaction / passive mark: 24 units tall, as wide as it needs, one type-size tall (MARK_EM in app.js) */
+.rico{height:var(--skfs,11pt); width:auto; flex:none; display:inline-block; margin-right:calc(var(--skfs,11pt) * .2); overflow:visible}
 .rico path{fill:var(--card-accent)}
+.rico path.pp{fill:#fff}
 .rlvl{font-family:var(--font-caps,sans-serif); font-size:.62em; letter-spacing:.04em; color:var(--card-accent); margin-right:.3em; vertical-align:.12em}
 .skills .sk .ncell{display:flex; align-items:center; justify-content:flex-end; gap:0; min-width:0; overflow:hidden; height:var(--rowh)}
 .skills .sk .ncell .n{flex:0 1 auto; min-width:0}
@@ -156,7 +161,12 @@
 .aico{width:.55em; height:.55em; flex:none}
 .aico path{fill:var(--card-accent)}
 /* the damage dice sit between the name and the box, lighter than the name */
-.skills .sk .rdice{flex:none; font-weight:400; font-size:.72em; margin-left:.3em; white-space:nowrap}
+/* the row's detail (damage with modifier, on-hit rider, the save it forces): small, at most half the row; long text shrinks */
+.skills .sk .rdice{flex:0 1 auto; max-width:50%; font-weight:400; font-size:.72em; margin-left:.3em; white-space:nowrap; overflow:hidden; line-height:var(--rowh)}
+/* an empty detail shows a small + in the editor (the full hint is its tooltip), so it doesn't squeeze the name */
+.editor .skills .sk .rdice:empty::before{content:"+"; color:#b5b5b5}
+.editor .skills .sk .rdice:empty:focus::before{content:""}
+.editor .skills .sk .rdice:empty{min-width:.6em}
 /* a box holding only its sword, bow or shield draws it larger */
 .mbox .aico:has(+ .m:empty){width:.8em; height:.8em}
 .skills .sk .mbox .m:empty{min-width:0}
