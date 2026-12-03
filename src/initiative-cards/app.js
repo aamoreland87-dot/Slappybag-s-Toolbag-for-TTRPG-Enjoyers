@@ -1038,11 +1038,12 @@
   function rowChip(e, on, i){
     var b = document.createElement("button");
     b.type = "button"; b.className = "chip row-chip" + (on ? " on" : " off"); b.dataset.row = i;
-    b.title = "Remove this row";
+    b.title = "Click to edit this row";
     var kind = e.k === "spell" && e.lvl ? (ORD[e.lvl - 1] || e.lvl + "th")
       : e.k === "action" && ATKICO[e.a] ? (e.a === "ranged" ? "Ranged" : "Melee") : ROW_LABEL[e.k] || e.k;
     if(e.k === "reaction") kind = e.a === "def" ? "Def. reaction" : "Off. reaction";
-    b.innerHTML = '<span class="rk">' + esc(kind) + '</span> ' + esc(e.n) + (e.d ? ' ' + esc(e.d) : '') + (e.m ? ' <b>' + esc(e.m) + '</b>' : '') + ' <span class="x">&times;</span>';
+    b.innerHTML = '<span class="rk">' + esc(kind) + '</span> ' + esc(e.n) + (e.d ? ' ' + esc(e.d) : '') + (e.m ? ' <b>' + esc(e.m) + '</b>' : '') + ' <span class="x" title="Remove this row">&times;</span>';
+    if(editKey && rowKey(e) === editKey) b.classList.add("editing");
     return b;
   }
   function renderRowList(){
@@ -1052,6 +1053,8 @@
     shownRows.forEach(function(e, i){ box.appendChild(rowChip(e, true, i)); });
     hiddenRows.forEach(function(e, i){ extra.appendChild(rowChip(e, false, NSK + i)); });
     $("rowExtraWrap").hidden = !hiddenRows.length;
+    /* the row being edited moved or went away (an import, a removal): stop editing it */
+    if(editKey && !document.querySelector("#rowList .row-chip.editing, #rowExtra .row-chip.editing")) stopEdit(true);
     note.textContent = hiddenRows.length
       ? hiddenRows.length + (hiddenRows.length === 1 ? " row doesn't fit" : " rows don't fit") + " — remove something above to make space"
       : shownRows.length + " of " + NSK + " rows used";
@@ -1062,8 +1065,15 @@
                       extras:all.filter(function(e){ return e.k !== "skill"; })}));
     refresh(); saveDraft();
   }
-  $("rowList").addEventListener("click", function(e){ var b = e.target.closest(".row-chip"); if(b) dropRow(+b.dataset.row); });
-  $("rowExtra").addEventListener("click", function(e){ var b = e.target.closest(".row-chip"); if(b) dropRow(+b.dataset.row); });
+  /* A row chip: its × removes the row; anywhere else picks it for editing in the Add-a-row bar
+     (click it again to put it down). */
+  [$("rowList"), $("rowExtra")].forEach(function(box){
+    box.addEventListener("click", function(e){
+      var b = e.target.closest(".row-chip"); if(!b) return;
+      if(e.target.closest(".x")){ dropRow(+b.dataset.row); return; }
+      if(b.classList.contains("editing")) stopEdit(); else startEdit(+b.dataset.row);
+    });
+  });
   /* Add a row: a series of dropdowns — the kind, then what that kind needs (actions, spell rank, or
      which skill) — then the name and bonus. The row drops into its place in the order. Skills already
      on the card carry a tick, and picking one again replaces its bonus; Lore asks for its subject and prints as "L: Subject". */
@@ -1094,6 +1104,48 @@
   $("arKind").addEventListener("change", arKindChanged);
   $("arSkill").addEventListener("change", arKindChanged);
   renderSkillOptions(); arKindChanged();
+  /* ---- editing an existing row: it loads into the bar, Add becomes Save, and an × removes it ---- */
+  var editKey = "";
+  function rowKey(e){ return [e.k, e.n, e.m, e.c, e.lvl, e.a, e.d].join("\u0001"); }
+  function editIndex(){
+    if(!editKey) return -1;
+    var all = readRows();
+    for(var i = 0; i < all.length; i++) if(rowKey(all[i]) === editKey) return i;
+    return -1;
+  }
+  function startEdit(i){
+    var e = readRows()[i]; if(!e) return;
+    editKey = rowKey(e);
+    var kind = e.k === "action" && (e.a === "melee" || e.a === "ranged") ? e.a : e.k;
+    $("arKind").value = kind;
+    if(e.k === "action") $("arCost").value = e.c || "1";
+    if(e.k === "reaction") $("arStance").value = e.a === "def" ? "def" : "off";
+    if(e.k === "spell") $("arRank").value = String(e.lvl || 1);
+    var n = e.n;
+    if(e.k === "skill"){
+      var lore = /^L:\s*/i.test(n) || !SKILLS.some(function(sk){ return sk.toLowerCase() === n.toLowerCase(); });
+      if(lore){ $("arSkill").value = "Lore"; n = n.replace(/^L:\s*/i, ""); }
+      else $("arSkill").value = SKILLS.filter(function(sk){ return sk.toLowerCase() === n.toLowerCase(); })[0];
+    }
+    $("arName").value = e.k === "skill" && $("arSkill").value !== "Lore" ? "" : n;
+    $("arMod").value = e.m || ""; $("arDice").value = e.d || "";
+    arKindChanged();
+    $("arAdd").textContent = "Save"; $("arDel").hidden = false;
+    $("addRowLabel").textContent = "Edit row";
+    renderRowList();
+    ($("arName").hidden ? $("arMod") : $("arName")).focus();
+  }
+  function stopEdit(keepFields){
+    editKey = "";
+    $("arAdd").textContent = "Add"; $("arDel").hidden = true;
+    $("addRowLabel").textContent = "Add a row";
+    if(!keepFields){ $("arName").value = ""; $("arMod").value = ""; $("arDice").value = ""; }
+    Array.prototype.forEach.call(document.querySelectorAll(".row-chip.editing"), function(b){ b.classList.remove("editing"); });
+  }
+  $("arDel").addEventListener("click", function(){
+    var i = editIndex(); stopEdit();
+    if(i >= 0) dropRow(i);
+  });
   function addRow(){
     var k = $("arKind").value, n = $("arName").value.trim(), m = $("arMod").value.trim();
     if(k === "skill"){
@@ -1105,7 +1157,8 @@
     /* a Strike needs its attack modifier: that is what goes in its box */
     if((k === "melee" || k === "ranged") && !m){ $("arMod").focus(); toast("Add the Strike's modifier to hit"); return; }
     if(/^\d/.test(m) && k !== "spell" && k !== "passive") m = "+" + m;
-    var all = readRows(), e;
+    var all = readRows(), e, ei = editIndex();
+    if(ei >= 0) all.splice(ei, 1);   /* saving an edit replaces the row */
     if(k === "skill"){
       /* a skill already on the card just takes the new bonus */
       all = all.filter(function(r){ return !(r.k === "skill" && r.n.toLowerCase() === n.toLowerCase()); });
@@ -1115,10 +1168,12 @@
     else if(k === "passive") e = {k:"passive", n:n, m:m, c:"", lvl:0, a:"", d:detailOf($("arDice").value)};
     else if(k === "reaction") e = {k:"reaction", n:n, m:m, c:"reaction", lvl:0, a:$("arStance").value, d:detailOf($("arDice").value)};
     else e = {k:"action", n:n, m:m, c:$("arCost").value, lvl:0, a:k === "melee" || k === "ranged" ? k : "", d:detailOf($("arDice").value)};
-    all.push(e);
+    /* an edited row keeps its place; a new one goes on the end of its kind */
+    if(ei >= 0 && k !== "skill") all.splice(Math.min(ei, all.length), 0, e); else all.push(e);
     setRows(cardRows({skills:all.filter(function(r){ return r.k === "skill"; }),
                       extras:all.filter(function(r){ return r.k !== "skill"; })}));
     $("arName").value = ""; $("arMod").value = ""; $("arDice").value = "";
+    stopEdit();
     refresh(); saveDraft(); arKindChanged();
     ($("arName").hidden ? $("arMod") : $("arName")).focus();
   }
@@ -1132,7 +1187,10 @@
                       extras:rows.filter(function(r){ return r.k !== "skill"; })}));
     refresh(); saveDraft();
   });
-  [$("arName"), $("arMod"), $("arDice")].forEach(function(el){ el.addEventListener("keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); addRow(); } }); });
+  [$("arName"), $("arMod"), $("arDice")].forEach(function(el){ el.addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); addRow(); }
+    else if(ev.key === "Escape" && editKey){ ev.preventDefault(); stopEdit(); }
+  }); });
   /* Typed names fall into place once you leave the field. */
   cardbox.addEventListener("focusout", function(e){
     var t = e.target; if(!t || !t.dataset || !/^sk\d+[nmd]$/.test(t.dataset.f || "")) return;

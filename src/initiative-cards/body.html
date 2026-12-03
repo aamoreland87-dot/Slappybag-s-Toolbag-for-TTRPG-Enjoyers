@@ -126,7 +126,7 @@
       <a id="sourceLink" class="srclink" href="#" target="_blank" rel="noopener noreferrer"></a>
     </div>
     <div class="tool-row rows-row add-row">
-      <span class="bar-label">Add a row</span>
+      <span class="bar-label" id="addRowLabel">Add a row</span>
       <select id="arKind" aria-label="Kind of row">
         <option value="reaction">Reaction</option>
         <option value="action">Action</option>
@@ -149,10 +149,11 @@
       <input type="text" id="arDice" placeholder="detail: 2d8+6, grab on hit, Reflex DC 18" aria-label="Detail: damage, on-hit effect or check" title="Printed small after the name: damage with its modifier, what happens on a hit, the save or check it forces" size="22" maxlength="40" hidden>
       <input type="text" id="arMod" placeholder="+12" aria-label="Bonus or DC" size="6">
       <button class="btn" id="arAdd" type="button">Add</button>
-      <span class="hint">Rows order themselves: reactions, actions, spells by rank, then skills by modifier.</span>
+      <button class="btn ar-del" id="arDel" type="button" title="Remove this row from the card" aria-label="Remove this row" hidden>&times;</button>
+      <span class="hint">Rows order themselves: reactions, actions, passives, spells by rank, then skills by modifier. Click a row below to edit it.</span>
     </div>
     <div class="tool-row rows-row">
-      <span class="bar-label">Card rows</span>
+      <span class="bar-label">Actions &amp; Skills</span>
       <div class="chips" id="rowList"></div>
       <span class="hint" id="rowNote"></span>
     </div>

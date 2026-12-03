@@ -225,6 +225,13 @@ span.tog{display:inline-flex; align-items:center}
 .row-chip .rk{font-family:var(--caps); font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3)}
 .row-chip.on{border-color:var(--rule)}
 .row-chip.off{opacity:.65; border-style:dashed}
+/* the row being edited in the bar above */
+.row-chip.editing,.row-chip.editing:hover{background:var(--paper,#fff); color:var(--accent); border-color:var(--accent); outline:2px solid var(--accent); outline-offset:1px}
+.row-chip.editing .rk,.row-chip.editing .x{color:var(--accent)}
+.row-chip .x{padding:0 .1rem; border-radius:3px}
+.row-chip .x:hover{background:rgba(0,0,0,.12)}
+.btn.ar-del{padding-left:.6rem; padding-right:.6rem; font-size:1.05rem; line-height:1}
+.btn.ar-del:hover{border-color:#b3261e; color:#b3261e}
 .row-chip .x{color:var(--ink-3)}
 .row-chip:hover{border-color:var(--accent); color:var(--accent)}
 .row-chip:hover .x{color:var(--accent)}
