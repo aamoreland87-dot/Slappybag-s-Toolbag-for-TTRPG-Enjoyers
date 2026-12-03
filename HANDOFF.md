@@ -54,8 +54,8 @@ The site is still the product; the artifacts follow it.
 ## Working agreement (how the user wants this run)
 
 - Iterate locally: rebuild, look at it in the preview pane (`.claude/launch.json` → `static`
-  on :8741). **Do not commit/push after every tweak.** Batch; deploy only when asked
-  ("push", "deploy"). Artifacts publish only when asked. Reports: one line.
+  on :8741). **Always deploy** (user, 2026-12-03): when a request's changes are done and
+  checked, commit them as one batch and push to main in the same turn. Artifacts publish only when asked. Reports: one line.
 - Cards store what the user typed; Title Case / abbreviation is applied at print time.
 - Watch line endings: repo is autocrlf; `*.sh` forced LF via `.gitattributes`.
 

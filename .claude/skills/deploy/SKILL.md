@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: Publish the current state of the Pathfinder Tools site to GitHub Pages — commit any changes, push to main, and confirm the live site updated. Only when the user asks ("deploy", "push the site", "publish my changes", "update the website") — never automatically after a change; work is batched locally first.
+description: Publish the current state of the Pathfinder Tools site to GitHub Pages — commit any changes, push to main, and confirm the live site updated. Run it at the end of every piece of work that changes the site (the user asked 2026-12-03 to always deploy), and whenever the user asks ("deploy", "push the site", "publish my changes").
 ---
 
 # Deploy Pathfinder Tools to GitHub Pages
@@ -9,10 +9,10 @@ The site is served straight from the `main` branch of
 `aamoreland87-dot/Slappybag-s-Toolbag-for-TTRPG-Enjoyers`; pushing IS deploying.
 Live URL: https://aamoreland87-dot.github.io/Slappybag-s-Toolbag-for-TTRPG-Enjoyers/
 
-**Policy (revised by the user 2026-09-20):** do NOT deploy after each change. Rebuild
-locally and let the preview pane show it; deploy only when the user asks, batching the
-changes since the last push into one commit. Every push is a permanent snapshot in GitHub's history, so any
-deploy can be undone with `/rollback` — no separate backup step is needed.
+**Policy (revised by the user 2026-12-03): always deploy.** When a change to the site is
+finished and checked, deploy it in the same turn — don't wait to be asked. Batch the edits
+of one request into one commit. Every push is a permanent snapshot in GitHub's history, so
+any deploy can be undone with `/rollback` — no separate backup step is needed.
 
 ## Steps
 
