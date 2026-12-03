@@ -1330,7 +1330,7 @@
   var DP_WHERE = 'category:{_eq:"creature"}, nexus:{slug:{_eq:"pathfinder2e"}}';
   function canFetch(){ return !(window.claude && window.claude.use); }
   function dpQuery(query, variables){
-    return TB.dpFetch(DP_API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({query:query, variables:variables})})
+    return (TB.dpFetch || fetch)(DP_API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({query:query, variables:variables})})
       .then(function(r){ if(!r.ok) throw new Error("Demiplane answered " + r.status); return r.json(); })
       .then(function(j){ if(j.errors) throw new Error(j.errors[0].message); return (j.data && j.data.demiplane_element_display_version) || []; });
   }

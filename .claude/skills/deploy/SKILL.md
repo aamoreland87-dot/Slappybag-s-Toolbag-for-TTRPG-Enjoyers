@@ -24,6 +24,10 @@ any deploy can be undone with `/rollback` — no separate backup step is needed.
    with `<!doctype html>` and ends with `</body></html>`. Don't run a build — there
    isn't one.
 
+2b. **Stamp shared scripts.** Run `bash src/stamp-assets.sh`. It versions `toolbag-core.js`,
+   `cloud.js` and `firebase-config.js` in every page (`?v=<content hash>`), so browsers never
+   run new page code against a cached old copy of a shared script.
+
 3. **Commit.** Stage everything with `git add -A` (the `.gitignore` already excludes
    `desktop.ini` and preview logs). Write a one-line commit message describing the
    change in plain words (e.g. `Add Bulk field to item cards`). If the user gave a

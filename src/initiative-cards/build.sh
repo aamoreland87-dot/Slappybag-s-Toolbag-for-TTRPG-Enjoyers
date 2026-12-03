@@ -60,3 +60,4 @@ else
   } > "$out"
 fi
 printf '%s  %s bytes\n' "$out" "$(wc -c < "$out")"
+bash "$(dirname "$0")/../stamp-assets.sh"

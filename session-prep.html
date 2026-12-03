@@ -300,7 +300,7 @@ main{flex:1;min-width:0;padding:4px 14px 40px}
 </div></div>
 <div class="toast" id="toast"></div>
 
-<script src="toolbag-core.js"></script>
+<script src="toolbag-core.js?v=e01c47d6"></script>
 <script>
 (function(){
 "use strict";
@@ -1028,7 +1028,7 @@ $("pfetch").onclick = function(){
   var m = /\/creatures?\/([^/?#]+)/.exec(sel.source || ""), b = this;
   if(!m){ $("pfetchn").textContent = "The card's link isn't a Demiplane creature page."; return; }
   b.disabled = true; $("pfetchn").textContent = "Asking Demiplane…";
-  TB.dpFetch(DP_API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({
+  (TB.dpFetch || fetch)(DP_API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({
     query:'query($slug:String!){ demiplane_element_display_version(order_by:{version_number:desc}, where:{elementDisplayByElementDisplayId:{slug:{_eq:$slug}, category:{_eq:"creature"}, nexus:{slug:{_eq:"pathfinder2e"}}}}, limit:1){ name level traits element_display } }',
     variables:{slug:decodeURIComponent(m[1])}})})
     .then(function(r){ if(!r.ok) throw new Error("Demiplane answered " + r.status); return r.json(); })
