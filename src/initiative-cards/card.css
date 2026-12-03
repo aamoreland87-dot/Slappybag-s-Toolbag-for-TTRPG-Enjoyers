@@ -104,7 +104,7 @@
 @media print{
   *{print-color-adjust:exact; -webkit-print-color-adjust:exact}
   body{background:#fff; padding:0}
-  .bar,.screen-only,.picker,.scrim,.toast,.modal,#editorView,#libraryView,.sheet-note,.gsel,.gdel{display:none !important}
+  .bar,.screen-only,.picker,.scrim,.toast,.modal,#editorView,#libraryView,.sheet-note,.gsel,.gdel,.gdup{display:none !important}
   #sheetView{display:block !important; padding:0}
   .sheet-wrap{display:block}
   .page{width:auto; height:auto; padding:0; box-shadow:none; zoom:1; break-after:page}

@@ -1758,7 +1758,8 @@
       w.className = "gcard" + (selected.indexOf(d.id) >= 0 ? " sel" : ""); w.tabIndex = 0; w.dataset.id = d.id;
       var cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "gsel"; cb.checked = selected.indexOf(d.id) >= 0; cb.setAttribute("aria-label", "Select for the sheet");
       var del = document.createElement("button"); del.className = "gdel"; del.innerHTML = "&times;"; del.title = "Delete card";
-      w.appendChild(cb); w.appendChild(del); w.appendChild(renderCard(d));
+      var dup = document.createElement("button"); dup.className = "gdup"; dup.innerHTML = "&#10697;"; dup.title = "Duplicate card"; dup.setAttribute("aria-label", "Duplicate card");
+      w.appendChild(cb); w.appendChild(del); w.appendChild(dup); w.appendChild(renderCard(d));
       var meta = document.createElement("div"); meta.className = "gmeta";
       meta.innerHTML = "<b>" + esc(d.name || "unnamed") + "</b><span>" + (sortMode === "edited" ? "edited " + fmtDate(d.updatedAt) : "made " + fmtDate(d.createdAt)) + "</span>";
       w.appendChild(meta);
@@ -1775,6 +1776,13 @@
       if(e.target.checked && i < 0) selected.push(id); else if(!e.target.checked && i >= 0) selected.splice(i, 1);
       w.classList.toggle("sel", e.target.checked); saveSel();
       $("toSheet").textContent = "Print sheet (" + selected.length + ")";
+      return;
+    }
+    if(e.target.classList.contains("gdup")){
+      var src = Lib.cards.filter(function(c){ return c.id === id; })[0]; if(!src) return;
+      e.target.disabled = true;
+      TB.dupCard(Lib, src).then(function(){ toast("Made a copy of “" + (src.name || "card") + "”"); },
+        function(err){ toast("Couldn't duplicate: " + (err && err.message || err), 5000); e.target.disabled = false; });
       return;
     }
     if(e.target.classList.contains("gdel")){

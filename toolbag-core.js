@@ -77,6 +77,27 @@
     });
   };
 
+  /* Duplicate a library card: a new card with the same contents, named "… (copy)". With cloud sync
+     the picture lives in Storage under the card's id, so the copy gets its own copy of the picture
+     (if that can't be fetched it keeps pointing at the original's). Resolves with the new id. */
+  TB.dupCard = function(Lib, d){
+    var c = JSON.parse(JSON.stringify(d));
+    delete c.id; delete c.createdAt; delete c.updatedAt;
+    c.name = (c.name || "Card") + " (copy)";
+    var Cloud = w.Cloud;
+    if(Lib.mode === "cloud" && Cloud){
+      if(Cloud.full && Cloud.full()) return Promise.reject(new Error(Cloud.fullMessage()));
+      var id = Lib.newId(), p = Promise.resolve();
+      if(c.imageUrl && Cloud.upload){
+        p = fetch(c.imageUrl).then(function(r){ if(!r.ok) throw new Error(r.status); return r.blob(); })
+          .then(function(b){ return Cloud.upload(id, b); })
+          .then(function(url){ c.imageUrl = url; }, function(){});
+      }
+      return p.then(function(){ return Lib.save(c, id); });
+    }
+    return Promise.resolve(Lib.save(c, null));   /* some tools' local save answers without a promise */
+  };
+
   /* A canvas as a data: URL for the PDF: JPEG when every pixel is opaque (photos and painted art
      come out several times smaller), PNG when anything is transparent (knocked-out backgrounds). */
   TB.canvasData = function(cv){
