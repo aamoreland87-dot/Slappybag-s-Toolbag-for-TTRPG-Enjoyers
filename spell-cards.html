@@ -398,6 +398,16 @@ span.tog{display:inline-flex; align-items:center}
   max-width:1100px; margin:0 auto;
 }
 .gcard{position:relative; cursor:pointer; border-radius:2px}
+/* the library's ways to start a card: a button centred above the cards, and an empty slot after the last one */
+.lib-top{display:flex; justify-content:center; margin:0 auto 1.1rem}
+.gnew{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.35rem;
+  min-height:220px; margin-bottom:1.4rem; /* level with the cards, not their caption line */ border:2px dashed var(--rule); border-radius:4px; background:transparent;
+  color:var(--ink-3); font:inherit; font-family:var(--caps); font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; cursor:pointer;
+}
+.gnew span{font-size:2.4rem; line-height:1; font-family:inherit}
+.gnew:hover,.gnew:focus-visible{border-color:var(--accent); color:var(--accent)}
+
 .gcard .cardbox{--zoom:0.46; box-shadow:0 1px 2px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.10); pointer-events:none}
 .gcard.sel .cardbox{outline:3px solid var(--accent); outline-offset:2px}
 .gmeta{
@@ -680,6 +690,7 @@ p.empty{text-align:center; color:var(--ink-3); font-style:italic; padding:3rem 1
 
 <!-- ================= LIBRARY ================= -->
 <section class="view" id="libraryView" hidden>
+  <div class="lib-top screen-only"><button class="btn solid" id="libNew" type="button" title="Start a new blank card in the editor">+ New card</button></div>
   <div class="gallery" id="gallery"></div>
   <p class="empty" id="libEmpty" hidden>No saved spells yet. Build one in the editor and press Save.</p>
 </section>
@@ -1527,6 +1538,8 @@ p.empty{text-align:center; color:var(--ink-3); font-style:italic; padding:3rem 1
   $("z-in").addEventListener("click", function(){ stepZoom(1); });
   $("example").addEventListener("click", function(){ var d = JSON.parse(JSON.stringify(EXAMPLE)); d.id = null; load(d); saveDraft(); });
   $("clear").addEventListener("click", function(){ load({id:currentId, blanks:true}); saveDraft(); pane.querySelector('[data-f="name"]').focus(); });
+  /* the library's "+ New card" does what the editor's New does */
+  $("libNew").addEventListener("click", function(){ $("newCard").click(); });
   $("newCard").addEventListener("click", function(){ load({blanks:true}); saveDraft(); showView("editor"); pane.querySelector('[data-f="name"]').focus(); });
 
   function fitZoom(){
@@ -1973,6 +1986,11 @@ p.empty{text-align:center; color:var(--ink-3); font-style:italic; padding:3rem 1
       w.appendChild(meta);
       g.appendChild(w);
     });
+    /* an empty slot after the last card starts a new one */
+    var nw = document.createElement("button"); nw.type = "button"; nw.className = "gnew"; nw.title = "Start a new blank card";
+    nw.innerHTML = "<span>+</span>New card";
+    nw.addEventListener("click", function(){ $("newCard").click(); });
+    g.appendChild(nw);
     /* Stored scales predate edits to the layout; fit again so the thumbnails match the print. */
     whenFontsReady(function(){ g.querySelectorAll(".card").forEach(function(c){ fitName(c); fitCard(c); }); });
     $("toSheet").textContent = "Print sheet (" + selected.length + ")";

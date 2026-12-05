@@ -1567,6 +1567,8 @@
   $("z-in").addEventListener("click", function(){ stepZoom(1); });
   $("example").addEventListener("click", function(){ var d = JSON.parse(JSON.stringify(EXAMPLE)); d.id = null; d.zoom = zoom; load(d); saveDraft(); });
   $("clear").addEventListener("click", function(){ load({id:currentId, zoom:zoom}); saveDraft(); field("name").focus(); });
+  /* the library's "+ New card" does what the editor's New does */
+  $("libNew").addEventListener("click", function(){ $("newCard").click(); });
   $("newCard").addEventListener("click", function(){ load({zoom:zoom}); saveDraft(); showView("editor"); field("name").focus(); });
 
   /* Side-by-side halves are ~2 x 250px wide at 100%: pick the largest zoom that fits. */
@@ -1765,6 +1767,11 @@
       w.appendChild(meta);
       g.appendChild(w);
     });
+    /* an empty slot after the last card starts a new one */
+    var nw = document.createElement("button"); nw.type = "button"; nw.className = "gnew"; nw.title = "Start a new blank card";
+    nw.innerHTML = "<span>+</span>New card";
+    nw.addEventListener("click", function(){ $("newCard").click(); });
+    g.appendChild(nw);
     fitAll(g);
     $("toSheet").textContent = "Print sheet (" + selected.length + ")";
   }

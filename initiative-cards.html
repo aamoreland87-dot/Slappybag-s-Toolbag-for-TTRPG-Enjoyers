@@ -283,6 +283,16 @@ span.tog{display:inline-flex; align-items:center}
 /* ================= library ================= */
 .gallery{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:1.2rem 1rem; max-width:1200px; margin:0 auto}
 .gcard{position:relative; cursor:pointer; border-radius:2px}
+/* the library's ways to start a card: a button centred above the cards, and an empty slot after the last one */
+.lib-top{display:flex; justify-content:center; margin:0 auto 1.1rem}
+.gnew{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.35rem;
+  min-height:220px; margin-bottom:1.4rem; /* level with the cards, not their caption line */ border:2px dashed var(--rule); border-radius:4px; background:transparent;
+  color:var(--ink-3); font:inherit; font-family:var(--caps); font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; cursor:pointer;
+}
+.gnew span{font-size:2.4rem; line-height:1; font-family:inherit}
+.gnew:hover,.gnew:focus-visible{border-color:var(--accent); color:var(--accent)}
+
 .gcard .cardbox{--zoom:.5; box-shadow:0 1px 2px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.10); pointer-events:none; margin:0 auto}
 .gcard.sel .cardbox{outline:3px solid var(--accent); outline-offset:2px}
 .gmeta{display:flex; justify-content:space-between; gap:.5rem; margin-top:.35rem; font-size:.72rem; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-3); font-family:var(--caps)}
@@ -599,6 +609,7 @@ span.tog{display:inline-flex; align-items:center}
 
 <!-- ================= LIBRARY ================= -->
 <section class="view" id="libraryView" hidden>
+  <div class="lib-top screen-only"><button class="btn solid" id="libNew" type="button" title="Start a new blank card in the editor">+ New card</button></div>
   <div class="gallery" id="gallery"></div>
   <p class="empty" id="libEmpty" hidden>No saved creatures yet. Build one in the editor and press Save.</p>
 </section>
@@ -2271,6 +2282,8 @@ var TRAIT_DATA = {
   $("z-in").addEventListener("click", function(){ stepZoom(1); });
   $("example").addEventListener("click", function(){ var d = JSON.parse(JSON.stringify(EXAMPLE)); d.id = null; d.zoom = zoom; load(d); saveDraft(); });
   $("clear").addEventListener("click", function(){ load({id:currentId, zoom:zoom}); saveDraft(); field("name").focus(); });
+  /* the library's "+ New card" does what the editor's New does */
+  $("libNew").addEventListener("click", function(){ $("newCard").click(); });
   $("newCard").addEventListener("click", function(){ load({zoom:zoom}); saveDraft(); showView("editor"); field("name").focus(); });
 
   /* Side-by-side halves are ~2 x 250px wide at 100%: pick the largest zoom that fits. */
@@ -2469,6 +2482,11 @@ var TRAIT_DATA = {
       w.appendChild(meta);
       g.appendChild(w);
     });
+    /* an empty slot after the last card starts a new one */
+    var nw = document.createElement("button"); nw.type = "button"; nw.className = "gnew"; nw.title = "Start a new blank card";
+    nw.innerHTML = "<span>+</span>New card";
+    nw.addEventListener("click", function(){ $("newCard").click(); });
+    g.appendChild(nw);
     fitAll(g);
     $("toSheet").textContent = "Print sheet (" + selected.length + ")";
   }
