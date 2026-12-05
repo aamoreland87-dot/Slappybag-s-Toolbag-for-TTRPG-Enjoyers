@@ -442,6 +442,13 @@ p.empty{text-align:center; color:var(--ink-3); font-style:italic; padding:3rem 1
 .modal .big{display:inline-block; text-decoration:none; padding:.55rem 1rem; font-size:.95rem}
 .modal-row{display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:.9rem}
 .modal-row .grow{flex:1 1 1rem}
+.modal a{color:var(--accent)}
+.modal textarea{width:100%; font:inherit; font-size:14px; padding:.45rem .6rem; border:1px solid var(--rule); border-radius:2px; background:var(--chip); color:var(--ink); resize:vertical; min-height:9rem; line-height:1.4}
+.modal textarea:focus,.modal select:focus{outline:2px solid var(--accent-2, var(--accent)); outline-offset:1px}
+.imp-row{display:flex; align-items:center; gap:.5rem; margin:.6rem 0 0}
+.imp-row select{flex:1; font:inherit; font-size:14px; padding:.35rem .5rem; border:1px solid var(--rule); border-radius:2px; background:var(--chip); color:var(--ink)}
+.imp-lbl{font-family:var(--caps); font-size:.75rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2)}
+.imp-note{min-height:1.2em; margin:.5rem 0 0 !important; font-size:.88rem; color:var(--accent) !important}
 .preview-card{display:flex; justify-content:center; margin:.3rem 0 .9rem}
 .preview-card .cardbox{--zoom:.62; box-shadow:0 1px 2px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.10); margin:0 auto}
 
@@ -510,6 +517,7 @@ p.empty{text-align:center; color:var(--ink-3); font-style:italic; padding:3rem 1
     <div class="grow"></div>
 
     <div class="bar-group" data-for="editor">
+      <button class="btn" id="importBtn" title="Fill the card from an item page copied from Archives of Nethys">Import</button>
       <button class="tog" id="blanks" aria-pressed="true" title="Show every field, and print it empty to fill in by hand">Show empty fields</button>
       <button class="btn" id="newCard">New</button>
       <button class="btn solid" id="saveCard">Save</button>
@@ -666,6 +674,22 @@ p.empty{text-align:center; color:var(--ink-3); font-style:italic; padding:3rem 1
     <button class="btn" id="previewCancel">Keep editing</button>
     <span class="grow"></span>
     <button class="btn solid" id="previewSave">Save to library</button>
+  </div>
+</section>
+
+<section class="modal" id="importModal" hidden role="dialog" aria-label="Import an item">
+  <h3>Import an item</h3>
+  <p>On <a href="https://2e.aonprd.com/Equipment.aspx" target="_blank" rel="noopener">Archives of Nethys</a>, open the item, select the whole page (Ctrl+A), copy it and paste it here.</p>
+  <textarea id="importText" rows="9" placeholder="Bracers of Missile Deflection&#10;Item 3+&#10;Invested Magical&#10;Usage worn bracers; Bulk L&#10;Activate [reaction] (manipulate); Frequency once per day; Trigger …" aria-label="Item text"></textarea>
+  <div class="imp-row" id="importVarRow" hidden>
+    <label class="imp-lbl" for="importVar">Version</label>
+    <select id="importVar" aria-label="Which version of the item"></select>
+  </div>
+  <p class="imp-note" id="importNote" aria-live="polite"></p>
+  <div class="modal-row">
+    <button class="btn" id="importCancel">Cancel</button>
+    <span class="grow"></span>
+    <button class="btn solid" id="importGo" disabled>Import</button>
   </div>
 </section>
 
@@ -1364,6 +1388,138 @@ p.empty{text-align:center; color:var(--ink-3); font-style:italic; padding:3rem 1
   $("clear").addEventListener("click", function(){ load({id:currentId, blanks:true}); saveDraft(); pane.querySelector('[data-f="name"]').focus(); });
   /* the library's "+ New card" does what the editor's New does */
   $("libNew").addEventListener("click", function(){ $("newCard").click(); });
+
+  /* ---------------- import from Archives of Nethys ----------------
+     The user copies a whole item page from 2e.aonprd.com (Ctrl+A, Ctrl+C) and pastes it. The page
+     text reads: site navigation, then the item's name, "Item 3+", its traits, Source, Usage; Bulk,
+     the description, any "Activate …" lines, and then one block per version ("Healing Potion (Lesser)",
+     "Item 3", "Price 12 gp", its own lines). The paste is read as text only — no request to AoN. */
+  var AON_COST = [[/\[(?:one|single|1)[- ]actions?\]|◆(?!◆)/gi, "[a1]"], [/\[(?:two|2)[- ]actions?\]|◆◆(?!◆)/gi, "[a2]"],
+    [/\[(?:three|3)[- ]actions?\]|◆◆◆/gi, "[a3]"], [/\[free[- ]actions?\]|◇/gi, "[af]"], [/\[reactions?\]|⬲/gi, "[ar]"]];
+  function aonCosts(t){ [2, 1, 0, 3, 4].forEach(function(i){ t = t.replace(AON_COST[i][0], AON_COST[i][1]); }); return t; }
+  var TRAIT_BY_LOWER = {}; ALL_TRAITS.forEach(function(t){ TRAIT_BY_LOWER[t.toLowerCase()] = t; });
+  function aonTraits(line){
+    var w = line.trim().split(/\s+/), out = [];
+    for(var i = 0; i < w.length; i++){
+      var two = (w[i] + " " + (w[i + 1] || "")).toLowerCase();
+      if(w[i + 1] && TRAIT_BY_LOWER[two]){ out.push(TRAIT_BY_LOWER[two]); i++; }
+      else out.push(TRAIT_BY_LOWER[w[i].toLowerCase()] || w[i]);
+    }
+    return out;
+  }
+  /* the library category, from the traits and how it's used (AoN's text doesn't name it) */
+  function aonCategory(traits, usage){
+    var has = function(t){ return traits.indexOf(t) >= 0; };
+    if(has("Staff")) return "Staves";
+    if(has("Wand")) return "Wands";
+    if(has("Rune")) return "Runes";
+    if(has("Tattoo")) return "Tattoos";
+    if(has("Snare")) return "Snares";
+    if(has("Alchemical")) return "Alchemical Items";
+    if(has("Consumable")) return "Consumables";
+    if(has("Artifact")) return "Artifacts";
+    if(has("Cursed")) return "Cursed Items";
+    if(has("Grimoire")) return "Grimoires";
+    if(/^worn\b/i.test(usage)) return "Worn Items";
+    if(/^(held|affixed|etched|applied)\b/i.test(usage)) return /^held/i.test(usage) ? "Held Items" : "";
+    return "";
+  }
+  var ACT_WORDS = /\b(Critical Success|Critical Failure|Success|Failure|Frequency|Trigger|Requirements|Effect|Duration|Range|Targets?|Saving Throw)\b/g;
+  function actionHtml(text){ return esc(text).replace(ACT_WORDS, "<b>$1</b>"); }
+  function parseAonItem(raw){
+    var lines = aonCosts(String(raw || "").replace(/\r/g, "").replace(/ /g, " ")).split("\n").map(function(l){ return l.trim(); });
+    var isLevel = function(l, plus){ return plus ? /^Item\s+\d+\+?$/i.test(l || "") : /^Item\s+\d+$/i.test(l || ""); };
+    var next = function(i){ for(var j = i + 1; j < lines.length; j++) if(lines[j]) return j; return -1; };
+    /* the item's own heading: the first line followed by "Item N" */
+    var h = -1;
+    for(var i = 0; i < lines.length; i++){ var n = next(i); if(lines[i] && n >= 0 && isLevel(lines[n], true)){ h = i; break; } }
+    if(h < 0){ h = next(-1); if(h < 0) return null; }
+    var it = {name:lines[h], traits:[], usage:"", price:"", paras:[], actions:[], variants:[]};
+    var i0 = next(h);
+    if(i0 >= 0 && isLevel(lines[i0], true)){
+      var tl = next(i0);
+      if(tl >= 0 && !/^(Source|Usage|Price|Bulk|Access|Activate)\b/.test(lines[tl])){ it.traits = aonTraits(lines[tl]); i0 = tl; }
+    }else i0 = h;
+    var para = [], cur = null, variant = null;
+    /* a version's lines stay lines (a staff's "1st breathe fire" list); the item's own text is paragraphs */
+    var flush = function(){ if(para.length){ (variant ? variant.lines : it.paras).push(para.join(variant ? "\n" : " ")); para = []; } };
+    for(var k = i0 + 1; k < lines.length; k++){
+      var l = lines[k];
+      if(/^Site Owner:/i.test(l)) break;   /* AoN's footer starts here */
+      if(!l){ flush(); cur = null; continue; }
+      var nx = next(k);
+      /* a version: its name, then "Item N" */
+      if(nx >= 0 && isLevel(lines[nx], false) && !/^(Source|Usage|Price|Bulk|Activate)\b/.test(l)){
+        flush(); cur = null;
+        variant = {name:l, level:+lines[nx].replace(/\D+/g, ""), price:"", lines:[]};
+        it.variants.push(variant); k = nx; continue;
+      }
+      var m;
+      if(/^(Source|Craft Requirements|Access|Hands|Ammunition|There is a (Legacy|Remastered) version)\b/i.test(l)) continue;
+      if((m = /^Usage\s+(.*?)(?:;\s*Bulk\s+(.*))?$/.exec(l))){ if(!variant) it.usage = m[1].trim(); continue; }
+      if((m = /^Price\s+(.*?)(?:;.*)?$/.exec(l))){ if(variant) variant.price = m[1].trim(); else it.price = m[1].trim(); continue; }
+      if(/^Bulk\s+/.test(l)) continue;
+      if((m = /^Activate\b\s*(?:[—–-]\s*([^\[(;]+))?(?:\[(a1|a2|a3|af|ar)\](?:\s*(?:to|or)\s*\[(?:a1|a2|a3)\])?)?\s*(\d+\s+(?:minutes?|hours?|days?|rounds?))?\s*(?:\(([^)]*)\))?\s*;?\s*(.*)$/.exec(l))){
+        flush();
+        var tr = (m[4] || "").split(/,\s*/).map(function(x){ return x.trim().toLowerCase(); }).filter(function(x){ return ATRAITS.indexOf(x) >= 0; });
+        var txt = [m[1] ? m[1].trim() + " —" : "", m[3] ? "Activate " + m[3] + ";" : "", m[5] || ""].filter(Boolean).join(" ").trim();
+        cur = {type:m[2] || "", text:txt, traits:tr, range:""};
+        it.actions.push(cur); continue;
+      }
+      /* the degrees of success and other follow-on lines of an activation stay with it */
+      if(cur && /^(Critical Success|Success|Failure|Critical Failure|Effect|Trigger|Requirements|Frequency)\b/.test(l)){ cur.text += "\n" + l; continue; }
+      cur = null;
+      para.push(l);
+    }
+    flush();
+    return it;
+  }
+  /* the card data for one version (or the item itself, if it has no versions) */
+  function aonCard(it, vi){
+    var v = it.variants[vi] || null;
+    var d = {name:v ? v.name : it.name, traits:orderTraits(it.traits), note:it.usage, value:v && v.price ? v.price : it.price,
+             cat:aonCategory(it.traits, it.usage), imgW:120, imgAr:1, chg:0, used:[], c:{}};
+    d.description = it.paras[0] || "";
+    var pas = it.paras.slice(1).concat(v ? v.lines : []);
+    d.passive = pas.join("\n");
+    d.passiveOn = true;
+    d.actions = it.actions.map(function(a){ return {type:a.type, text:a.text, html:actionHtml(a.text), range:a.range, traits:a.traits}; });
+    /* "Frequency once per day" (or per hour, every 10 minutes…) becomes one charge with that refresh */
+    var f = null;
+    it.actions.some(function(a){ return (f = /Frequency\s+once\s+(?:per|every)\s+([^;\n]+)/i.exec(a.text)); });
+    if(f){ d.chg = 1; d.per = f[1].replace(/\.$/, "").trim(); }
+    return d;
+  }
+  var importModal = $("importModal"), importText = $("importText"), importVar = $("importVar"), importNote = $("importNote");
+  var importParsed = null;
+  function readImport(){
+    importParsed = importText.value.trim() ? parseAonItem(importText.value) : null;
+    var it = importParsed;
+    importVar.innerHTML = "";
+    if(it) it.variants.forEach(function(v, i){
+      var o = document.createElement("option"); o.value = i;
+      o.textContent = v.name + " — item " + v.level + (v.price ? ", " + v.price : ""); importVar.appendChild(o);
+    });
+    $("importVarRow").hidden = !it || it.variants.length < 2;
+    $("importGo").disabled = !it;
+    importNote.textContent = !importText.value.trim() ? "" : !it ? "Couldn't find an item in that text."
+      : "Found " + it.name + (it.actions.length ? " · " + it.actions.length + " activation" + (it.actions.length > 1 ? "s" : "") : "") +
+        (it.variants.length > 1 ? " · " + it.variants.length + " versions" : "");
+  }
+  importText.addEventListener("input", readImport);
+  function openImport(){ importText.value = ""; readImport(); importModal.hidden = false; scrim.hidden = false; importText.focus(); }
+  function closeImport(){ importModal.hidden = true; scrim.hidden = true; }
+  $("importBtn").addEventListener("click", openImport);
+  $("importCancel").addEventListener("click", closeImport);
+  scrim.addEventListener("click", function(){ if(!importModal.hidden) closeImport(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !importModal.hidden) closeImport(); });
+  $("importGo").addEventListener("click", function(){
+    if(!importParsed) return;
+    var d = aonCard(importParsed, +importVar.value || 0);
+    d.zoom = zoom; d.blanks = blanksOn();
+    load(d); saveDraft(); closeImport(); showView("editor");
+    toast("Imported " + d.name + " — check it, then Save");
+  });
   $("newCard").addEventListener("click", function(){ load({blanks:true}); saveDraft(); showView("editor"); pane.querySelector('[data-f="name"]').focus(); });
 
   function fitZoom(){
