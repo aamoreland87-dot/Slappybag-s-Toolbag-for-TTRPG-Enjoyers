@@ -264,3 +264,14 @@ span.tog{display:inline-flex; align-items:center}
   .tool-split{grid-template-columns:1fr}
   .irw-row.tool-col{padding-left:0; border-left:0}
 }
+
+/* the full stat block under the card */
+.sb-panel{max-width:44rem; margin:1rem auto 0; padding:0 1rem; text-align:left}
+.sb-panel > summary{cursor:pointer; list-style:none; margin-bottom:.4rem}
+.sb-panel > summary::before{content:"▸ "; color:var(--ink-3)}
+.sb-panel[open] > summary::before{content:"▾ "}
+.sb-tools{display:flex; align-items:flex-start; gap:.8rem; justify-content:space-between; margin-bottom:.5rem}
+.sb-tools .hint{flex:1}
+.sb-edit{padding:14px 16px; border:1px solid var(--rule); box-shadow:var(--shadow); min-height:6rem; outline:none; border-radius:2px}
+.sb-edit:focus{outline:2px solid var(--accent); outline-offset:2px}
+.sb-edit:empty::before{content:"Import a creature or fill in the card, and its stat block appears here."; color:#999; font-style:italic}

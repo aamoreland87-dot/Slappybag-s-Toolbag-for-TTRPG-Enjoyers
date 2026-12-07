@@ -172,3 +172,33 @@
 .skills .sk .mbox .m:empty{min-width:0}
 .editor .skills .sk .mbox .m:empty{min-width:.5ch}
 .editor .mbox.rx{cursor:pointer}
+
+/* ================= the full stat block =================
+   Drawn the way Paizo prints one: the name and level in capitals over a rule, the traits as small
+   coloured tags, bold labels and ability names, rules before the defences and before Speed, and the
+   action marks inline. Used in the editor (where it's editable), on the print sheet and in its PDF. */
+.sb{font-family:var(--font-body,Georgia,serif); font-variant-numeric:lining-nums; color:#000; background:#fff; font-size:10.5pt; line-height:1.3; text-align:left}
+.sb .sb-head{display:flex; justify-content:space-between; align-items:baseline; gap:1em; font-family:var(--font-title,Georgia,serif); font-weight:700; text-transform:uppercase; font-size:1.3em; line-height:1.15; border-bottom:1.2pt solid #000; padding-bottom:2pt; margin-bottom:3pt}
+.sb .sb-lvl{white-space:nowrap}
+.sb .sb-traits{display:flex; flex-wrap:wrap; gap:2pt; margin:0 0 3pt}
+.sb .sb-tr{font-family:var(--font-caps,sans-serif); text-transform:uppercase; font-size:.68em; letter-spacing:.04em; color:#fff; background:#5D0000; padding:1.5pt 4pt 1pt; border:1pt solid #d8c483; line-height:1.2}
+.sb .sb-tr.unc{background:#98513D} .sb .sb-tr.rar{background:#002664} .sb .sb-tr.uni{background:#54166E}
+.sb .sb-tr.size{background:#3A7A58} .sb .sb-tr.align{background:#576293}
+.sb .sb-hr{border-top:.75pt solid #000; margin:3pt 0; height:0}
+.sb .sb-l{margin:0; padding-left:1em; text-indent:-1em}
+.sb .sb-l.sub{padding-left:2em}
+.sb b{font-weight:600}
+.sb .sb-ico{display:inline-block; height:.9em; vertical-align:-.08em; margin:0 .2em; text-indent:0}
+.sb .sb-ico .rico{display:block; height:100%; width:100%; margin:0}
+.sb .sb-ico .rico path{fill:#000}
+.sb .sb-ico .rico path.pp{fill:#fff}
+
+/* stat blocks on the print sheet: after the cards, two columns on portrait pages, none split */
+.sbpages{width:8.5in; min-height:11in; background:#fff; box-shadow:var(--shadow); padding:.5in; box-sizing:border-box; zoom:var(--sheet-zoom,1)}
+.sbcols{column-count:2; column-gap:.28in}
+.sbprint{break-inside:avoid; font-size:8.6pt; border-top:1.2pt solid #000; padding-top:6pt; margin-bottom:8pt}
+.sbprint:first-child{border-top:none; padding-top:0}
+@page sb{size:letter portrait; margin:.5in}
+@media print{
+  .sbpages{page:sb; width:auto; min-height:0; padding:0; box-shadow:none; zoom:1; break-before:page}
+}

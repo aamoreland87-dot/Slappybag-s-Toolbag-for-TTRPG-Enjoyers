@@ -84,6 +84,15 @@
     <p class="card-note screen-only" id="cardNote"></p>
   </div>
 
+  <details class="sb-panel screen-only" id="sbPanel" open>
+    <summary><span class="bar-label">Full stat block</span></summary>
+    <div class="sb-tools">
+      <span class="hint">Edit it right here. AC, HP, saves, skills, speeds and abilities changed here update the card, and the card&rsquo;s edits are written back in. It prints after the cards when you print this creature.</span>
+      <button class="btn" id="sbRebuild" type="button" title="Write the stat block again from the card">Rebuild from card</button>
+    </div>
+    <div class="sb sb-edit" id="sbEdit" contenteditable="true" spellcheck="false" aria-label="Full stat block"></div>
+  </details>
+
   <div class="tools screen-only">
     <div class="tool-split">
       <div class="tool-col">

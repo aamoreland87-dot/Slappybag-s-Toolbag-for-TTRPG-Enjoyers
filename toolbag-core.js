@@ -84,6 +84,8 @@
     var c = JSON.parse(JSON.stringify(d));
     delete c.id; delete c.createdAt; delete c.updatedAt;
     c.name = (c.name || "Card") + " (copy)";
+    /* a creature's full stat block opens with its name: the copy's does too */
+    if(typeof c.block === "string" && d.name && c.block.indexOf(d.name) === 0) c.block = c.name + c.block.slice(d.name.length);
     var Cloud = w.Cloud;
     if(Lib.mode === "cloud" && Cloud){
       if(Cloud.full && Cloud.full()) return Promise.reject(new Error(Cloud.fullMessage()));

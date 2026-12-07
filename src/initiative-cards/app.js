@@ -680,11 +680,13 @@
   function field(name){ return cardbox.querySelector('[data-f="' + name + '"]'); }
 
   function collect(){
-    var d = {skills:[], imgScale:imgScale, source:source, block:block};
+    var d = {skills:[], imgScale:imgScale, source:source, level:level};
     FIELDS.forEach(function(f){ var el = field(f); d[f] = el ? textOf(el) : ""; });
     d.speeds = readSpeeds(); d.senses = readSenses(); d.traits = readTraits(); readIrw(d);
     d.skills = readSkills(); d.extras = readExtras();
     while(d.skills.length && !d.skills[d.skills.length - 1].n && !d.skills[d.skills.length - 1].m) d.skills.pop();
+    syncBlockFromCard(d);   /* the card's edits go into the full stat block */
+    d.block = block;
     return d;
   }
   function saveDraft(){
@@ -708,9 +710,10 @@
     setImage({src:d.imageSrc || d.image || d.imageUrl || (d.imageId ? "/_blob/" + d.imageId : ""),
               data:d.image || "", id:d.imageId || "", meta:d.imageMeta || "", dirty:!!d.imageDirty});
     setImgScale(d.imgScale || 100);
-    setSource(d.source || ""); block = d.block || "";
+    setSource(d.source || ""); block = d.block || ""; level = d.level != null && d.level !== "" ? d.level : null;
     if(d.zoom) setZoom(d.zoom);
     refresh();
+    sbReset();
   }
   function setSource(u){
     source = String(u || "").trim();
@@ -978,6 +981,12 @@
   });
   document.addEventListener("paste", function(e){
     if(!e.target || !e.target.isContentEditable) return;
+    /* the stat block editor takes text as text, line breaks and all */
+    if(e.target.closest && e.target.closest("#sbEdit")){
+      e.preventDefault();
+      document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain"));
+      return;
+    }
     var items = (e.clipboardData || {}).items || [];
     for(var i = 0; i < items.length; i++){
       if(items[i].type && items[i].type.indexOf("image/") === 0){ e.preventDefault(); loadImage(items[i].getAsFile()); return; }
@@ -1250,8 +1259,8 @@
     lines = lines.map(function(l){ return l.replace(/\s*¦\s*/g, " "); });
     var out = {skills:[], extras:[]}, lvl = null, li = -1, m;
     for(var i = 0; i < lines.length; i++){
-      m = /^(.*?)\s*\bCreature\s+(-?\d+)\b\s*$/i.exec(lines[i]);
-      if(m){ li = i; lvl = +m[2]; if(m[1].trim()) out.name = m[1].trim(); break; }
+      m = /^(.*?)\s*\bCreature\s+(-?\d+|\?)\s*$/i.exec(lines[i]);
+      if(m){ li = i; lvl = m[2] === "?" ? null : +m[2]; out.level = lvl; if(m[1].trim()) out.name = m[1].trim(); break; }
     }
     if(li >= 0 && !out.name){
       for(var j = li - 1; j >= 0; j--){ if(!/^(monster core|bestiary|source\b|creature family|creatures$)/i.test(lines[j])){ out.name = lines[j]; break; } }
@@ -1372,8 +1381,8 @@
     FIELDS.forEach(function(f){ var el = field(f); if(el) el.innerText = p[f] || ""; });
     setRows(cardRows(p)); renderSpeeds(p.speeds || []); renderSenses(p.senses || []); renderTraits(p.traits || []);
     if(link) setSource(link);
-    block = whole;
-    refresh(); saveDraft();
+    block = cleanBlock(whole); level = p.level != null ? p.level : null;
+    refresh(); sbReset(); saveDraft();
     var missing = ["name","ac","hp","speeds","fort","ref","will","per","recall"].filter(function(f){ return !p[f]; });
     toast(missing.length ? "Filled the card — still needs " + missing.join(", ") : "Filled the card from the stat block", 4000);
     return true;
@@ -1834,10 +1843,14 @@
       });
       wrap.appendChild(page);
     }
+    /* the selected creatures' full stat blocks follow the cards */
+    var sbx = sheetBlocksHtml();
+    if(sbx) wrap.insertAdjacentHTML("beforeend", sbx);
     fitAll(wrap);
     var n = items.length;
     $("sheetNote").textContent = n
-      ? n + (n === 1 ? " card" : " cards") + " on " + Math.ceil(n / 4) + (n > 4 ? " letter pages" : " letter page") + " (landscape) · cut along the shared lines, fold at the middle"
+      ? n + (n === 1 ? " card" : " cards") + " on " + Math.ceil(n / 4) + (n > 4 ? " letter pages" : " letter page") + " (landscape) · cut along the shared lines, fold at the middle" +
+        (sheetBlocks().length ? " · then " + sheetBlocks().length + " full stat block" + (sheetBlocks().length > 1 ? "s" : "") + " on portrait pages" : "")
       : "Nothing on the sheet yet. Tick creatures in the Library, or add a blank card.";
     $("print").disabled = n === 0;
   }
@@ -2160,6 +2173,7 @@
         if(k === 0 && p > 0) pdf.addPage("letter", "landscape");
         drawCard(pdf, it.d, it.img, ox + k * (G.W - 1), oy, it.blank);
       });
+      drawBlocks(pdf, sheetBlocks());
       return pdf.output("blob");
     });
   }
@@ -2241,6 +2255,473 @@
     },
     build:buildPdf});
   window.addEventListener("beforeprint", renderSheet);
+
+  /* ================= the full stat block =================
+     `block` is the creature's whole stat block as text, one entry per line, in the order Paizo prints
+     it: "Name Creature N", the traits, Perception, Languages, Skills, attributes, Items, then AC and
+     saves, HP, defensive abilities, then Speed, Strikes, actions, spells. Action costs are written
+     [1] [2] [3] [free] [reaction]. Imports keep the source's block (cleaned); a card built by hand
+     gets one written from its fields (genBlock).
+     The editor shows it under the card, drawn like a printed stat block, and it can be edited in place.
+     The two stay in step both ways, as differences: a stat changed in the block (AC, HP, a skill, an
+     ability) changes that stat on the card, and a stat changed on the card is written into the block.
+     Taking a row off the card leaves the block alone — the card shows ten rows of a longer block. */
+  var level = null;   /* the creature's level, kept for the block's header */
+  var SB_LABEL = /^((?:[A-Z][a-z]+\s+){0,3}Spells|Perception|Languages|Skills|Str|Items|AC|HP|Speed|Melee|Ranged|Source|Recall Knowledge|Rituals|Trigger|Effect|Requirements?|Frequency|Critical Success|Critical Failure|Success|Failure|Saving Throw|Stage \d+|Onset|Maximum Duration|Heightened(?: \([^)]*\))?)(?=[\s:;,]|$)/;
+  var SB_KEYWORD = /(^|[;,)\]]\s*)(Fort|Ref|Will|Immunities|Resistances|Weaknesses|Dex|Con|Int|Wis|Cha|Damage|Trigger|Effect|Requirements|Frequency|Range|Area|Targets|Duration|Saving Throw|Cantrips(?: \(\d+(?:st|nd|rd|th)\))?|Constant(?: \(\d+(?:st|nd|rd|th)\))?|\d+(?:st|nd|rd|th))(?=\s)/g;
+  var SB_DEGREE = /^(Critical Success|Success|Failure|Critical Failure)\b/;
+  var SB_HEAD = /^(.*?)\s*\b(Creature\s+(?:-?\d+|\?))\s*$/i;
+  var SB_COST = /\[(1|2|3|free|reaction)\]/g;
+  var SIZES = {tiny:1, small:1, medium:1, large:1, huge:1, gargantuan:1};
+  var ALIGN = {lg:1, ng:1, cg:1, ln:1, n:1, cn:1, le:1, ne:1, ce:1};
+  function traitTone(t){
+    var l = String(t).toLowerCase();
+    return l === "uncommon" ? "unc" : l === "rare" ? "rar" : l === "unique" ? "uni" : SIZES[l] ? "size" : ALIGN[l] ? "align" : "";
+  }
+  /* the block as rows: head, traits, rule, line, sub (a degree of success). A line is a list of runs:
+     {t:text, b:bold} or {ico:cost}. Bold: the line's label or ability name, and the stat keywords. */
+  function sbModel(text){
+    var lines = String(text || "").split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
+    var names = {};
+    try{ (parseStatBlock(text).extras || []).forEach(function(e){ if(e.k === "passive") names[e.n.toLowerCase()] = 1; }); }catch(e){}
+    var hi = -1;
+    for(var i = 0; i < Math.min(lines.length, 4); i++) if(SB_HEAD.test(lines[i])){ hi = i; break; }
+    var rows = [];
+    lines.forEach(function(l, i){
+      if(i === hi){ var m = SB_HEAD.exec(l); rows.push({k:"head", name:m[1], lvl:m[2]}); return; }
+      if(hi >= 0 && i === hi + 1 && !SB_LABEL.test(l)){ rows.push({k:"traits", traits:l.split(/\s+/)}); return; }
+      if((/^AC\s+\d/.test(l) || /^Speed\b/.test(l)) && rows.length) rows.push({k:"hr"});
+      rows.push({k:SB_DEGREE.test(l) ? "sub" : "line", runs:sbRuns(l, names)});
+    });
+    return rows;
+  }
+  function sbRuns(l, names){
+    /* how much of the start is the label or ability name */
+    var lead = 0, m;
+    if((m = SB_LABEL.exec(l))) lead = m[1].length;
+    else if((m = /^([A-Z][^\[;]{1,46}?)\s*\[(?:1|2|3|free|reaction)\]/.exec(l))) lead = m[1].length;
+    else Object.keys(names).forEach(function(n){ if(!lead && l.toLowerCase().indexOf(n) === 0 && /^($|[\s(])/.test(l.charAt(n.length))) lead = n.length; });
+    var bold = []; for(var i = 0; i < l.length; i++) bold.push(i < lead);
+    l.replace(SB_KEYWORD, function(all, pre, word, at){ for(var j = at + pre.length; j < at + pre.length + word.length; j++) bold[j] = true; return all; });
+    var runs = [], last = 0;
+    var push = function(a, b){
+      for(var k = a; k < b; k++){
+        var r = runs[runs.length - 1];
+        if(r && !r.ico && r.b === bold[k]) r.t += l.charAt(k); else runs.push({t:l.charAt(k), b:bold[k]});
+      }
+    };
+    l.replace(SB_COST, function(all, c, at){ push(last, at); runs.push({ico:c}); last = at + all.length; return all; });
+    push(last, l.length);
+    return runs;
+  }
+  function sbIcon(c){
+    var g = COSTICO[COST_KEY[c] || "1"];
+    return '<span class="sb-ico" contenteditable="false" data-c="' + c + '" style="width:' + (0.9 * g.w / 24).toFixed(3) + 'em">' + markSvg(g) + '</span>';
+  }
+  function sbHtml(text){
+    return sbModel(text).map(function(r){
+      if(r.k === "head") return '<div class="sb-head"><span class="sb-name">' + esc(r.name) + '</span> <span class="sb-lvl">' + esc(r.lvl) + '</span></div>';
+      if(r.k === "traits") return '<div class="sb-traits">' + r.traits.map(function(t){ return '<span class="sb-tr ' + traitTone(t) + '">' + esc(t) + '</span>'; }).join(" ") + '</div>';
+      if(r.k === "hr") return '<div class="sb-hr" contenteditable="false"></div>';
+      return '<p class="sb-l' + (r.k === "sub" ? " sub" : "") + '">' + r.runs.map(function(x){
+        return x.ico ? sbIcon(x.ico) : x.b ? '<b>' + esc(x.t) + '</b>' : esc(x.t);
+      }).join("") + '</p>';
+    }).join("");
+  }
+  /* the edited block back to text: one line per block element, icons as their tokens */
+  function sbSerialize(root){
+    var out = [], cur = "";
+    var flush = function(){ out.push(cur); cur = ""; };
+    var walk = function(n){
+      Array.prototype.forEach.call(n.childNodes, function(c){
+        if(c.nodeType === 3){ cur += c.nodeValue; return; }
+        if(c.nodeType !== 1) return;
+        if(c.classList.contains("sb-hr")) return;
+        if(c.classList.contains("sb-ico")){ cur += " [" + c.dataset.c + "] "; return; }
+        if(c.tagName === "BR"){ flush(); return; }
+        if(c.classList.contains("sb-tr")){ cur += " " + c.textContent + " "; return; }
+        var blockEl = /^(DIV|P|LI)$/.test(c.tagName);
+        if(blockEl && cur.trim()) flush();
+        walk(c);
+        if(blockEl) flush();
+      });
+    };
+    walk(root); flush();
+    return out.map(function(l){ return l.replace(/\s+/g, " ").trim(); }).filter(Boolean).join("\n");
+  }
+  /* an imported page cut down to the stat block itself */
+  function cleanBlock(text){
+    var t = costTokens(String(text || "").replace(/\r/g, "").replace(/ /g, " ")).replace(/\s*¦\s*/g, " ");
+    var lines = t.split("\n").map(function(l){ return l.replace(/[ \t]+/g, " ").trim(); }).filter(Boolean);
+    var hi = -1, i;
+    for(i = 0; i < lines.length; i++) if(SB_HEAD.test(lines[i])){ hi = i; break; }
+    if(hi > 0 && /^Creature\s/i.test(lines[hi])){ lines[hi] = lines[hi - 1] + " " + lines[hi]; }
+    if(hi < 0){ for(i = 0; i < lines.length; i++) if(/^Perception\s/i.test(lines[i])){ hi = Math.max(0, i - 2); break; } }
+    lines = lines.slice(Math.max(hi, 0));
+    var end = -1;
+    for(i = 0; i < lines.length; i++) if(/^(Site Owner:|Treasure and Rewards$|Related Groups\b|Sidebar\b)/i.test(lines[i])){ end = i; break; }
+    if(end > 0) lines = lines.slice(0, end);
+    return lines.filter(function(l){ return !/^There is a (Legacy|Remastered) version/i.test(l); }).join("\n");
+  }
+  function lvlFromRecall(r){
+    var m = /(\d+)\s*$/.exec(String(r || "")); if(!m) return null;
+    var dc = +m[1], best = null;
+    Object.keys(LEVEL_DC).forEach(function(k){ if(LEVEL_DC[k] === dc && best === null) best = +k; });
+    return best;
+  }
+  var ORDS = ["1st","2nd","3rd","4th","5th","6th","7th","8th","9th","10th"];
+  function skillText(s){ var n = String(s.n || ""); return (/^L:\s*/i.test(n) ? n.replace(/^L:\s*/i, "") + " Lore" : n) + " " + s.m; }
+  function senseText(s){ return (s.t === "other" ? s.l : SENSE[s.t] ? SENSE[s.t].label.toLowerCase() : s.t) + (s.v ? " " + String(s.v).replace(/\bft\b/, "feet") : ""); }
+  function speedText(list){
+    return sortSpeeds(list || []).filter(function(s){ return s.v; }).map(function(s){
+      return (s.t === "land" ? "" : (s.t === "other" ? s.l : SPNAME[s.t].toLowerCase()) + " ") + s.v + " feet";
+    }).join(", ");
+  }
+  function irwText(d){
+    return [["Immunities", d.immune], ["Resistances", d.resist], ["Weaknesses", d.weak]]
+      .filter(function(q){ return q[1]; }).map(function(q){ return "; " + q[0] + " " + q[1]; }).join("");
+  }
+  function strikeText(e){ return (e.a === "ranged" ? "Ranged" : "Melee") + " [" + (e.c || 1) + "] " + String(e.n).toLowerCase() + " " + (e.m || "+0") + (e.d ? ", Damage " + e.d : ""); }
+  function abilityText(e){ return e.n + (e.k === "reaction" ? " [reaction]" : e.k === "action" ? " [" + (e.c || 1) + "]" : "") + (e.d ? " " + e.d : "") + (e.k === "passive" && e.m ? " " + e.m : ""); }
+  /* a block written from the card, for creatures built by hand */
+  function genBlock(d){
+    var L = [], ex = d.extras || [], lv = level != null ? level : lvlFromRecall(d.recall);
+    L.push((d.name || "Unnamed Creature") + " Creature " + (lv == null ? "?" : lv));
+    if((d.traits || []).length) L.push(d.traits.join(" "));
+    L.push("Perception " + (d.per || "+0") + ((d.senses || []).length ? "; " + d.senses.map(senseText).join(", ") : ""));
+    if((d.skills || []).length) L.push("Skills " + d.skills.map(skillText).join(", "));
+    L.push("AC " + (d.ac || "?") + "; Fort " + (d.fort || "+0") + ", Ref " + (d.ref || "+0") + ", Will " + (d.will || "+0"));
+    L.push("HP " + (d.hp || "?") + irwText(d));
+    ex.filter(function(e){ return e.k === "reaction" || e.k === "passive"; }).forEach(function(e){ L.push(abilityText(e)); });
+    L.push("Speed " + (speedText(d.speeds) || "?"));
+    ex.filter(function(e){ return e.k === "action" && (e.a === "melee" || e.a === "ranged"); }).forEach(function(e){ L.push(strikeText(e)); });
+    ex.filter(function(e){ return e.k === "action" && e.a !== "melee" && e.a !== "ranged"; }).forEach(function(e){ L.push(abilityText(e)); });
+    var spells = ex.filter(function(e){ return e.k === "spell"; });
+    if(spells.length){
+      var dc = (spells.filter(function(e){ return e.m; })[0] || {}).m || "", by = {};
+      spells.forEach(function(e){ (by[e.lvl || 1] = by[e.lvl || 1] || []).push(e.n.toLowerCase()); });
+      L.push("Spells" + (dc ? " " + dc : "") + "; " + Object.keys(by).sort(function(a, b){ return b - a; }).map(function(r){ return (ORDS[r - 1] || r + "th") + " " + by[r].join(", "); }).join("; "));
+    }
+    return L.join("\n");
+  }
+  /* ---- the card's edits, written into the block ---- */
+  function cardSnap(d){
+    return JSON.parse(JSON.stringify({name:d.name, per:d.per, ac:d.ac, fort:d.fort, ref:d.ref, will:d.will, hp:d.hp,
+      speeds:d.speeds, senses:d.senses, traits:d.traits, immune:d.immune, resist:d.resist, weak:d.weak,
+      skills:d.skills, extras:d.extras}));
+  }
+  var sbSnap = null, sbParse = null, sbFromBlock = false;
+  function lineIdx(L, re){ for(var i = 0; i < L.length; i++) if(re.test(L[i])) return i; return -1; }
+  function headIdx(L){ for(var i = 0; i < Math.min(L.length, 4); i++) if(SB_HEAD.test(L[i])) return i; return -1; }
+  /* where a new line goes: after the last line matching `after`, else before the first matching `before`, else at the end */
+  function insertLine(L, line, after, before){
+    var at = -1;
+    for(var i = 0; i < L.length; i++) if(after && after.test(L[i])) at = i + 1;
+    if(at < 0 && before){ var b = lineIdx(L, before); if(b >= 0) at = b; }
+    if(at < 0) at = L.length;
+    L.splice(at, 0, line);
+  }
+  function abKey(e){ return (e.k === "skill" ? "s" : e.k === "spell" ? "p" : "x") + ":" + String(e.n || "").toLowerCase(); }
+  function escRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function syncBlockFromCard(d){
+    var now = cardSnap(d), prev = sbSnap; sbSnap = now;
+    if(sbFromBlock || !prev) return;
+    var has = now.name || now.ac || now.hp || now.per;
+    if(!block.trim()){ if(has){ block = genBlock(d); sbParse = parseStatBlock(block); renderBlock(); } return; }
+    var ch = function(k){ return JSON.stringify(now[k]) !== JSON.stringify(prev[k]); };
+    var L = block.split("\n"), hi = headIdx(L), i;
+    if(ch("name") && now.name){
+      if(hi >= 0){ var hm = SB_HEAD.exec(L[hi]); L[hi] = now.name + " " + hm[2]; }
+      else { L.unshift(now.name + " Creature " + (level == null ? "?" : level)); hi = 0; }
+    }
+    if((ch("per") || ch("senses")) && now.per){
+      i = lineIdx(L, /^Perception\b/);
+      var senses = (now.senses || []).map(senseText).join(", ");
+      if(i < 0) L.splice(hi >= 0 ? hi + (L[hi + 1] && !SB_LABEL.test(L[hi + 1]) ? 2 : 1) : 0, 0, "Perception " + now.per + (senses ? "; " + senses : ""));
+      else{
+        L[i] = L[i].replace(/^Perception\s+[+-]?\s*\d+/, "Perception " + now.per);
+        if(ch("senses")) L[i] = L[i].replace(/^(Perception\s+[+-]?\d+)(;.*)?$/, "$1" + (senses ? "; " + senses : ""));
+      }
+    }
+    if(ch("traits") && hi >= 0){
+      var tl = (now.traits || []).join(" ");
+      if(L[hi + 1] !== undefined && !SB_LABEL.test(L[hi + 1])){ if(tl) L[hi + 1] = tl; else L.splice(hi + 1, 1); }
+      else if(tl) L.splice(hi + 1, 0, tl);
+    }
+    if(ch("ac") || ch("fort") || ch("ref") || ch("will")){
+      i = lineIdx(L, /^AC\s/);
+      if(i < 0) insertLine(L, "AC " + (now.ac || "?") + "; Fort " + (now.fort || "+0") + ", Ref " + (now.ref || "+0") + ", Will " + (now.will || "+0"), /^(Perception|Languages|Skills|Str|Items)\b/, /^HP\b/);
+      else [["ac", /\bAC\s+\d+/, "AC "], ["fort", /\bFort\s+[+-]?\s*\d+/, "Fort "], ["ref", /\bRef\s+[+-]?\s*\d+/, "Ref "], ["will", /\bWill\s+[+-]?\s*\d+/, "Will "]].forEach(function(q){
+        if(ch(q[0]) && now[q[0]]) L[i] = L[i].replace(q[1], q[2] + now[q[0]]);
+      });
+    }
+    if(ch("hp") && now.hp){
+      i = lineIdx(L, /^HP\s/);
+      if(i < 0) insertLine(L, "HP " + now.hp + irwText(now), /^AC\s/, /^Speed\b/);
+      else L[i] = L[i].replace(/^HP\s+\d+/, "HP " + now.hp);
+    }
+    if(ch("immune") || ch("resist") || ch("weak")){
+      i = lineIdx(L, /^HP\s/);
+      if(i >= 0) L[i] = L[i].replace(/;\s*(Immunities|Resistances|Weaknesses)\b[^;]*/g, "") + irwText(now);
+    }
+    if(ch("speeds")){
+      i = lineIdx(L, /^Speed\b/); var st = "Speed " + (speedText(now.speeds) || "?");
+      if(i < 0) insertLine(L, st, /^(HP|AC)\s/, /^(Melee|Ranged)\b/); else L[i] = st;
+    }
+    if(ch("skills")) syncSkills(L, prev.skills || [], now.skills || []);
+    if(ch("extras")) syncAbilities(L, prev.extras || [], now.extras || []);
+    block = L.join("\n");
+    sbParse = parseStatBlock(block);
+    renderBlock();
+  }
+  /* skills: a changed bonus or name is rewritten; a new skill is added to the line. One taken off the
+     card stays in the block. */
+  function syncSkills(L, prev, now){
+    var i = lineIdx(L, /^Skills\b/);
+    var key = function(s){ return String(s.n || "").toLowerCase(); }, pk = {}, nk = {};
+    prev.forEach(function(s){ pk[key(s)] = s; }); now.forEach(function(s){ nk[key(s)] = s; });
+    var gone = prev.filter(function(s){ return !nk[key(s)]; });
+    now.forEach(function(s){
+      if(!s.n) return;
+      var o = pk[key(s)], from = o || (gone.length ? gone.shift() : null), name = skillText(s).replace(/\s+\S+$/, "");
+      if(i < 0){ insertLine(L, "Skills " + skillText(s), /^(Perception|Languages)\b/, /^(Str|Items|AC)\b/); i = lineIdx(L, /^Skills\b/); return; }
+      if(from){
+        var old = skillText(from).replace(/\s+\S+$/, ""), re = new RegExp("(^Skills\\s+|,\\s*)" + escRe(old) + "\\s*[+-]\\s*\\d+", "i");
+        if(re.test(L[i])){ L[i] = L[i].replace(re, "$1" + name + " " + s.m); return; }
+        if(o) return;
+      }
+      L[i] += ", " + skillText(s);
+    });
+  }
+  /* abilities: renamed or re-costed rows are rewritten where they stand; new rows are written in */
+  function syncAbilities(L, prev, now){
+    var pk = {}, nk = {};
+    prev.forEach(function(e){ pk[abKey(e)] = e; }); now.forEach(function(e){ nk[abKey(e)] = e; });
+    var gone = prev.filter(function(e){ return !nk[abKey(e)]; });
+    now.forEach(function(e){
+      if(!e.n) return;
+      var o = pk[abKey(e)];
+      if(!o){
+        var gi = -1;
+        gone.forEach(function(g, j){ if(gi < 0 && g.k === e.k && (g.a === "melee" || g.a === "ranged") === (e.a === "melee" || e.a === "ranged")) gi = j; });
+        if(gi >= 0){ o = gone.splice(gi, 1)[0]; }
+      }
+      var strike = e.k === "action" && (e.a === "melee" || e.a === "ranged");
+      if(o){
+        if(strike){
+          var si = lineIdx(L, new RegExp("^(Melee|Ranged)\\s*\\[\\w+\\]\\s*" + escRe(o.n) + "\\s*[+-]\\s*\\d+", "i"));
+          if(si >= 0) L[si] = L[si].replace(new RegExp("^(Melee|Ranged)\\s*\\[\\w+\\]\\s*" + escRe(o.n) + "\\s*[+-]\\s*\\d+", "i"),
+            (e.a === "ranged" ? "Ranged" : "Melee") + " [" + (e.c || 1) + "] " + e.n.toLowerCase() + " " + (e.m || "+0"));
+          return;
+        }
+        if(e.k === "spell"){
+          if(o.n !== e.n){ var pi = lineIdx(L, /\bSpells\b/); if(pi >= 0) L[pi] = L[pi].replace(new RegExp("\\b" + escRe(o.n) + "\\b", "i"), e.n.toLowerCase()); }
+          return;
+        }
+        var ai = lineIdx(L, new RegExp("^" + escRe(o.n) + "(?=$|[\\s(\\[])", "i"));
+        if(ai >= 0){
+          L[ai] = L[ai].replace(new RegExp("^" + escRe(o.n), "i"), e.n);
+          if(o.c !== e.c && e.k === "action") L[ai] = L[ai].replace(/^([^\[]*?)\s*\[(?:1|2|3|free)\]/, "$1 [" + (e.c || 1) + "]");
+        }
+        return;
+      }
+      /* new on the card: written into the block */
+      if(strike) insertLine(L, strikeText(e), /^(Speed|Melee|Ranged)\b/, null);
+      else if(e.k === "spell"){
+        var si2 = lineIdx(L, /\bSpells\b/), rk = ORDS[(e.lvl || 1) - 1] || (e.lvl + "th");
+        if(si2 < 0) L.push("Spells" + (e.m ? " " + e.m : "") + "; " + rk + " " + e.n.toLowerCase());
+        else if(new RegExp(";\\s*" + rk + "\\b").test(L[si2])) L[si2] = L[si2].replace(new RegExp("(;\\s*" + rk + "\\b[^;]*)"), "$1, " + e.n.toLowerCase());
+        else L[si2] += "; " + rk + " " + e.n.toLowerCase();
+      }
+      else if(e.k === "action") L.push(abilityText(e));
+      else insertLine(L, abilityText(e), /^(HP|Immunities|Resistances|Weaknesses)\b/, /^Speed\b/);
+    });
+  }
+  /* ---- the block's edits, applied to the card ---- */
+  function applyBlockToCard(oldP, newP){
+    var same = function(a, b){ return JSON.stringify(a) === JSON.stringify(b); };
+    ["name","per","ac","fort","ref","will","hp"].forEach(function(f){
+      if(!same(oldP[f], newP[f]) && newP[f] != null){ var el = field(f); if(el) el.innerText = newP[f]; }
+    });
+    if(!same(oldP.level, newP.level) && newP.level != null && !isNaN(newP.level)) level = newP.level;
+    if(!same(oldP.speeds, newP.speeds) && newP.speeds) renderSpeeds(newP.speeds);
+    if(!same(oldP.senses, newP.senses) && newP.senses) renderSenses(newP.senses);
+    if(!same(oldP.traits, newP.traits)) renderTraits(newP.traits || []);
+    var irw = ["immune","resist","weak"].filter(function(k){ return !same(oldP[k], newP[k]); });
+    if(irw.length){ var cur = readIrw({}); irw.forEach(function(k){ cur[k] = newP[k] || ""; }); setIrw(cur); }
+    var list = function(p){ return (p.extras || []).concat((p.skills || []).map(function(s){ return {k:"skill", n:s.n, m:s.m}; })); };
+    var oldL = list(oldP), newL = list(newP);
+    if(same(oldL, newL)) return;
+    var rows = readRows(), idx = {}, ok = {}, nk = {};
+    rows.forEach(function(r, i){ idx[abKey(r)] = i; });
+    oldL.forEach(function(e){ ok[abKey(e)] = e; }); newL.forEach(function(e){ nk[abKey(e)] = e; });
+    var removed = oldL.filter(function(e){ return !nk[abKey(e)]; });
+    var added = newL.filter(function(e){ return !ok[abKey(e)]; });
+    /* a removed and an added entry of the same kind is a rename: the card row keeps its detail */
+    added = added.filter(function(a){
+      var ri = -1; removed.forEach(function(r, j){ if(ri < 0 && r.k === a.k && (r.a || "") === (a.a || "")) ri = j; });
+      if(ri < 0) return true;
+      var r = removed.splice(ri, 1)[0], i = idx[abKey(r)];
+      if(i !== undefined){ var row = rows[i]; row.n = a.n; ["m","c","lvl"].forEach(function(f){ if((r[f] || "") !== (a[f] || "")) row[f] = a[f]; }); if((r.d || "") !== (a.d || "") && (row.d || "") === (r.d || "")) row.d = a.d; }
+      return false;
+    });
+    newL.forEach(function(e){
+      var o = ok[abKey(e)], i = idx[abKey(e)]; if(!o || i === undefined) return;
+      var row = rows[i];
+      ["m","c","lvl","a"].forEach(function(f){ if((o[f] || "") !== (e[f] || "")) row[f] = e[f]; });
+      if((o.d || "") !== (e.d || "") && (row.d || "") === (o.d || "")) row.d = e.d;
+    });
+    removed.forEach(function(e){ var i = idx[abKey(e)]; if(i !== undefined) rows[i] = null; });
+    rows = rows.filter(Boolean).concat(added);
+    setRows(cardRows({skills:rows.filter(function(r){ return r.k === "skill"; }).map(function(r){ return {n:r.n, m:r.m}; }),
+                      extras:rows.filter(function(r){ return r.k !== "skill"; })}));
+  }
+  var sbEl = $("sbEdit");
+  function renderBlock(){
+    if(!sbEl || document.activeElement === sbEl) return;
+    sbEl.innerHTML = block.trim() ? sbHtml(block) : "";
+  }
+  function sbApply(){
+    var text = sbSerialize(sbEl);
+    if(text === block) return;
+    var oldP = sbParse || parseStatBlock(block), newP = parseStatBlock(text);
+    block = text; sbParse = newP;
+    applyBlockToCard(oldP, newP);
+    sbFromBlock = true;
+    try{ refresh(); saveDraft(); } finally { sbFromBlock = false; }
+  }
+  var sbApplySoon = TB.debounce(sbApply, 350);
+  /* a card just loaded or imported: its block becomes the baseline both ways */
+  function sbReset(){
+    sbSnap = null;
+    var d = collect();   /* takes the card's snapshot */
+    if(!block.trim() && (d.name || d.ac || d.hp || d.per)) block = genBlock(d);
+    sbParse = parseStatBlock(block);
+    if(sbEl && document.activeElement === sbEl) sbEl.blur();
+    renderBlock();
+  }
+  if(sbEl){
+    sbEl.addEventListener("input", function(){ sbApplySoon(); });
+    sbEl.addEventListener("blur", function(){ sbApplySoon.flush ? sbApplySoon.flush() : sbApply(); sbApply(); renderBlock(); });
+    $("sbRebuild").addEventListener("click", function(){
+      if(block.trim() && !confirm("Rewrite the stat block from the card? Ability text and anything else the card doesn't hold will be lost.")) return;
+      block = ""; sbReset(); saveDraft();
+    });
+  }
+
+  /* ---- stat blocks on the print sheet: after the cards, two columns on portrait pages ---- */
+  function sheetBlocks(){
+    return (sheetItems || []).filter(function(it){ return !it.blank && it.d && String(it.d.block || "").trim(); }).map(function(it){ return it.d.block; });
+  }
+  function sheetBlocksHtml(){
+    var list = sheetBlocks(); if(!list.length) return "";
+    return '<div class="sbpages"><div class="sbcols">' + list.map(function(t){ return '<div class="sb sbprint">' + sbHtml(t) + '</div>'; }).join("") + '</div></div>';
+  }
+  var TRAIT_RGB = {unc:[152,81,61], rar:[0,38,100], uni:[84,22,110], size:[58,122,88], align:[87,98,147], "":[93,0,0]};
+  /* Lay out and draw the stat blocks into the PDF. A block that fits a column is never split; one taller
+     than a whole column runs on into the next. A rule separates blocks in a column. */
+  function drawBlocks(pdf, list){
+    if(!list.length) return;
+    var PW = 612, PH = 792, M = 36, GAP = 20, CW = (PW - 2 * M - GAP) / 2, SZ = 8.6, LH = SZ * 1.24, IND = 9;
+    var fnt = function(fam, style, size){
+      var f = fontsLoaded ? fam : (fam === "Serif" ? "times" : "helvetica");
+      pdf.setFont(f, fontsLoaded && fam === "Caps" ? "normal" : style); pdf.setFontSize(size);
+    };
+    var col = 0, y = M;
+    pdf.addPage("letter", "portrait");
+    var colX = function(){ return M + col * (CW + GAP); };
+    var nextCol = function(){ col++; y = M; if(col > 1){ pdf.addPage("letter", "portrait"); col = 0; } };
+    var drawMark = function(c, x, yTop, h){
+      var g = COSTICO[COST_KEY[c] || "1"];
+      g.layers.forEach(function(l){
+        if(l.paper) pdf.setFillColor(255, 255, 255); else pdf.setFillColor(0, 0, 0);
+        pathSegs(l.p).forEach(function(p){ pdf.lines(p.segs, x + p.start[0] * h / 24, yTop + p.start[1] * h / 24, [h / 24, h / 24], "F", true); });
+      });
+      pdf.setFillColor(0, 0, 0);
+      return h * g.w / 24;
+    };
+    /* each row as pieces of fixed height with a draw(x, y) */
+    var layout = function(text){
+      var pieces = [];
+      sbModel(text).forEach(function(r){
+        if(r.k === "head"){
+          pieces.push({h:SZ * 1.9, draw:function(x, yy){
+            fnt("Serif", "bold", SZ * 1.35); pdf.setTextColor(0, 0, 0);
+            var lv = r.lvl.toUpperCase(), lw = pdf.getTextWidth(lv);
+            pdf.text(lv, x + CW - lw, yy + SZ * 1.35);
+            var nm = r.name.toUpperCase(), max = CW - lw - 8;
+            while(pdf.getTextWidth(nm) > max && pdf.getFontSize() > SZ * 0.8) pdf.setFontSize(pdf.getFontSize() - 0.3);
+            pdf.text(nm, x, yy + SZ * 1.35);
+            pdf.setLineWidth(0.8); pdf.setDrawColor(0, 0, 0); pdf.line(x, yy + SZ * 1.65, x + CW, yy + SZ * 1.65);
+          }});
+          return;
+        }
+        if(r.k === "traits"){
+          fnt("Caps", "normal", SZ * 0.72);
+          var rowsT = [[]], wx = 0, PAD = 3, H = SZ * 1.15;
+          r.traits.forEach(function(t){
+            var w = pdf.getTextWidth(t.toUpperCase()) + PAD * 2;
+            if(wx + w > CW && wx > 0){ rowsT.push([]); wx = 0; }
+            rowsT[rowsT.length - 1].push({t:t, x:wx, w:w}); wx += w + 2;
+          });
+          rowsT.forEach(function(rt){
+            pieces.push({h:H + 2, draw:function(x, yy){
+              fnt("Caps", "normal", SZ * 0.72);
+              rt.forEach(function(p){
+                var c = TRAIT_RGB[traitTone(p.t)] || TRAIT_RGB[""];
+                pdf.setFillColor(c[0], c[1], c[2]); pdf.rect(x + p.x, yy + 1, p.w, H, "F");
+                pdf.setTextColor(255, 255, 255); pdf.text(p.t.toUpperCase(), x + p.x + PAD, yy + 1 + H * 0.74);
+              });
+              pdf.setTextColor(0, 0, 0); pdf.setFillColor(0, 0, 0);
+            }});
+          });
+          return;
+        }
+        if(r.k === "hr"){
+          pieces.push({h:5, draw:function(x, yy){ pdf.setLineWidth(0.5); pdf.setDrawColor(0, 0, 0); pdf.line(x, yy + 2.5, x + CW, yy + 2.5); }});
+          return;
+        }
+        /* a text line: words and icons wrapped to the column, later lines indented (hanging) */
+        var first = r.k === "sub" ? IND : 0, rest = IND, toks = [];
+        r.runs.forEach(function(run){
+          if(run.ico){ toks.push({ico:run.ico}); return; }
+          run.t.split(/(\s+)/).forEach(function(w){ if(w) toks.push({t:w, b:run.b}); });
+        });
+        var wrapped = [[]], cx = first, IH = SZ * 0.86;
+        toks.forEach(function(tk){
+          var w;
+          if(tk.ico){ var g = COSTICO[COST_KEY[tk.ico] || "1"]; w = IH * g.w / 24 + 1; }
+          else{ fnt("Sans", tk.b ? "bold" : "normal", SZ); w = pdf.getTextWidth(tk.t); }
+          if(!tk.ico && /^\s+$/.test(tk.t) && !wrapped[wrapped.length - 1].length) return;
+          if(cx + w > CW && wrapped[wrapped.length - 1].length){
+            if(!tk.ico && /^\s+$/.test(tk.t)) return;
+            wrapped.push([]); cx = rest;
+          }
+          wrapped[wrapped.length - 1].push({tk:tk, x:cx, w:w}); cx += w;
+        });
+        wrapped.forEach(function(ln){
+          pieces.push({h:LH, draw:function(x, yy){
+            ln.forEach(function(p){
+              if(p.tk.ico) drawMark(p.tk.ico, x + p.x, yy + LH - SZ * 0.24 - IH, IH);
+              else{ fnt("Sans", p.tk.b ? "bold" : "normal", SZ); pdf.setTextColor(0, 0, 0); pdf.text(p.tk.t, x + p.x, yy + LH - SZ * 0.24); }
+            });
+          }});
+        });
+      });
+      return pieces;
+    };
+    list.forEach(function(text, bi){
+      var pieces = layout(text), total = pieces.reduce(function(s, p){ return s + p.h; }, 0);
+      var sep = y > M ? 10 : 0;
+      if(y + sep + total > PH - M && total <= PH - 2 * M) { nextCol(); sep = 0; }
+      if(sep){ pdf.setLineWidth(1.2); pdf.setDrawColor(0, 0, 0); pdf.line(colX(), y + 4, colX() + CW, y + 4); y += sep; }
+      pieces.forEach(function(p){
+        if(y + p.h > PH - M) nextCol();
+        p.draw(colX(), y); y += p.h;
+      });
+      y += 4;
+    });
+  }
 
   /* ---------------- views ---------------- */
   function showView(name){
