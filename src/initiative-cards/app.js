@@ -814,6 +814,7 @@
       photo.classList.remove("has-img");
     }
     $("phMeta").textContent = img.meta || "Drop an image on the picture half, or paste one.";
+    renderBlock();   /* the stat block shows the picture small */
   }
   function refresh(){
     fitAll(cardbox); renderSkillOptions(); renderSpeedList();
@@ -2173,7 +2174,10 @@
         if(k === 0 && p > 0) pdf.addPage("letter", "landscape");
         drawCard(pdf, it.d, it.img, ox + k * (G.W - 1), oy, it.blank);
       });
-      drawBlocks(pdf, sheetBlocks());
+      drawBlocks(pdf, sheetBlocks().map(function(b){
+        var el = slots[b.i] && slots[b.i].querySelector("img");
+        return {t:b.t, img:el ? imgMini(el) : null};
+      }));
       return pdf.output("blob");
     });
   }
@@ -2318,9 +2322,11 @@
     var g = COSTICO[COST_KEY[c] || "1"];
     return '<span class="sb-ico" contenteditable="false" data-c="' + c + '" style="width:' + (0.9 * g.w / 24).toFixed(3) + 'em">' + markSvg(g) + '</span>';
   }
-  function sbHtml(text){
+  /* src: the creature's picture, shown small at the right under the level, the text flowing round it */
+  function sbHtml(text, src){
     return sbModel(text).map(function(r){
-      if(r.k === "head") return '<div class="sb-head"><span class="sb-name">' + esc(r.name) + '</span> <span class="sb-lvl">' + esc(r.lvl) + '</span></div>';
+      if(r.k === "head") return '<div class="sb-head"><span class="sb-name">' + esc(r.name) + '</span> <span class="sb-lvl">' + esc(r.lvl) + '</span></div>' +
+        (src ? '<img class="sb-mini" contenteditable="false" alt="" src="' + esc(src) + '"' + (cors(src) ? ' crossorigin="anonymous"' : '') + '>' : '');
       if(r.k === "traits") return '<div class="sb-traits">' + r.traits.map(function(t){ return '<span class="sb-tr ' + traitTone(t) + '">' + esc(t) + '</span>'; }).join(" ") + '</div>';
       if(r.k === "hr") return '<div class="sb-hr" contenteditable="false"></div>';
       return '<p class="sb-l' + (r.k === "sub" ? " sub" : "") + '">' + r.runs.map(function(x){
@@ -2579,7 +2585,7 @@
   var sbEl = $("sbEdit");
   function renderBlock(){
     if(!sbEl || document.activeElement === sbEl) return;
-    sbEl.innerHTML = block.trim() ? sbHtml(block) : "";
+    sbEl.innerHTML = block.trim() ? sbHtml(block, img && img.src) : "";
   }
   function sbApply(){
     var text = sbSerialize(sbEl);
@@ -2610,12 +2616,29 @@
   }
 
   /* ---- stat blocks on the print sheet: after the cards, two columns on portrait pages ---- */
+  /* the stat blocks to print: each with its creature's picture (src) and its sheet position (i) */
   function sheetBlocks(){
-    return (sheetItems || []).filter(function(it){ return !it.blank && it.d && String(it.d.block || "").trim(); }).map(function(it){ return it.d.block; });
+    var out = [];
+    (sheetItems || []).forEach(function(it, i){
+      if(it.blank || !it.d || !String(it.d.block || "").trim()) return;
+      var d = it.d;
+      out.push({t:d.block, i:i, src:d.image || d.imageUrl || (d.imageId ? "/_blob/" + d.imageId : "")});
+    });
+    return out;
   }
   function sheetBlocksHtml(){
     var list = sheetBlocks(); if(!list.length) return "";
-    return '<div class="sbpages"><div class="sbcols">' + list.map(function(t){ return '<div class="sb sbprint">' + sbHtml(t) + '</div>'; }).join("") + '</div></div>';
+    return '<div class="sbpages"><div class="sbcols">' + list.map(function(b){ return '<div class="sb sbprint">' + sbHtml(b.t, b.src) + '</div>'; }).join("") + '</div></div>';
+  }
+  /* a picture, upright and small enough for a stat block, for the PDF */
+  function imgMini(el){
+    try{
+      var w = el.naturalWidth || el.width, h = el.naturalHeight || el.height; if(!w || !h) return null;
+      var k = Math.min(1, 360 / Math.max(w, h)), cv = document.createElement("canvas");
+      cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      cv.getContext("2d").drawImage(el, 0, 0, cv.width, cv.height);
+      return {data:TB.canvasData(cv), w:cv.width, h:cv.height};
+    }catch(e){ return null; }
   }
   var TRAIT_RGB = {unc:[152,81,61], rar:[0,38,100], uni:[84,22,110], size:[58,122,88], align:[87,98,147], "":[93,0,0]};
   /* Lay out and draw the stat blocks into the PDF. A block that fits a column is never split; one taller
@@ -2641,8 +2664,12 @@
       return h * g.w / 24;
     };
     /* each row as pieces of fixed height with a draw(x, y) */
-    var layout = function(text){
-      var pieces = [];
+    var layout = function(text, im){
+      var pieces = [], oy = 0, IW = 0, IH2 = 0, ITOP = 0;
+      /* the picture: up to an inch wide, under the level, the lines beside it shortened */
+      if(im){ var k = Math.min(72 / im.w, 88 / im.h); IW = im.w * k; IH2 = im.h * k; }
+      var widthAt = function(top){ return IW && top < ITOP + IH2 + 2 && top + LH > ITOP ? CW - IW - 7 : CW; };
+      var add = function(p){ pieces.push(p); oy += p.h; };
       sbModel(text).forEach(function(r){
         if(r.k === "head"){
           pieces.push({h:SZ * 1.9, draw:function(x, yy){
@@ -2653,19 +2680,22 @@
             while(pdf.getTextWidth(nm) > max && pdf.getFontSize() > SZ * 0.8) pdf.setFontSize(pdf.getFontSize() - 0.3);
             pdf.text(nm, x, yy + SZ * 1.35);
             pdf.setLineWidth(0.8); pdf.setDrawColor(0, 0, 0); pdf.line(x, yy + SZ * 1.65, x + CW, yy + SZ * 1.65);
+            if(IW){ try{ pdf.addImage(im.data, TB.imgFormat(im.data), x + CW - IW, yy + SZ * 1.9 + 2, IW, IH2, undefined, "FAST"); }catch(e){} }
           }});
+          oy += SZ * 1.9; ITOP = oy + 2;
           return;
         }
         if(r.k === "traits"){
           fnt("Caps", "normal", SZ * 0.72);
           var rowsT = [[]], wx = 0, PAD = 3, H = SZ * 1.15;
+          var tw0 = widthAt(oy);
           r.traits.forEach(function(t){
             var w = pdf.getTextWidth(t.toUpperCase()) + PAD * 2;
-            if(wx + w > CW && wx > 0){ rowsT.push([]); wx = 0; }
+            if(wx + w > tw0 && wx > 0){ rowsT.push([]); wx = 0; }
             rowsT[rowsT.length - 1].push({t:t, x:wx, w:w}); wx += w + 2;
           });
           rowsT.forEach(function(rt){
-            pieces.push({h:H + 2, draw:function(x, yy){
+            add({h:H + 2, draw:function(x, yy){
               fnt("Caps", "normal", SZ * 0.72);
               rt.forEach(function(p){
                 var c = TRAIT_RGB[traitTone(p.t)] || TRAIT_RGB[""];
@@ -2678,7 +2708,8 @@
           return;
         }
         if(r.k === "hr"){
-          pieces.push({h:5, draw:function(x, yy){ pdf.setLineWidth(0.5); pdf.setDrawColor(0, 0, 0); pdf.line(x, yy + 2.5, x + CW, yy + 2.5); }});
+          var hw = widthAt(oy);
+          add({h:5, draw:function(x, yy){ pdf.setLineWidth(0.5); pdf.setDrawColor(0, 0, 0); pdf.line(x, yy + 2.5, x + hw, yy + 2.5); }});
           return;
         }
         /* a text line: words and icons wrapped to the column, later lines indented (hanging) */
@@ -2693,14 +2724,14 @@
           if(tk.ico){ var g = COSTICO[COST_KEY[tk.ico] || "1"]; w = IH * g.w / 24 + 1; }
           else{ fnt("Sans", tk.b ? "bold" : "normal", SZ); w = pdf.getTextWidth(tk.t); }
           if(!tk.ico && /^\s+$/.test(tk.t) && !wrapped[wrapped.length - 1].length) return;
-          if(cx + w > CW && wrapped[wrapped.length - 1].length){
+          if(cx + w > widthAt(oy + (wrapped.length - 1) * LH) && wrapped[wrapped.length - 1].length){
             if(!tk.ico && /^\s+$/.test(tk.t)) return;
             wrapped.push([]); cx = rest;
           }
           wrapped[wrapped.length - 1].push({tk:tk, x:cx, w:w}); cx += w;
         });
         wrapped.forEach(function(ln){
-          pieces.push({h:LH, draw:function(x, yy){
+          add({h:LH, draw:function(x, yy){
             ln.forEach(function(p){
               if(p.tk.ico) drawMark(p.tk.ico, x + p.x, yy + LH - SZ * 0.24 - IH, IH);
               else{ fnt("Sans", p.tk.b ? "bold" : "normal", SZ); pdf.setTextColor(0, 0, 0); pdf.text(p.tk.t, x + p.x, yy + LH - SZ * 0.24); }
@@ -2708,10 +2739,12 @@
           }});
         });
       });
+      /* a short block still clears its picture */
+      if(IW && oy < ITOP + IH2 + 3) pieces.push({h:ITOP + IH2 + 3 - oy, draw:function(){}});
       return pieces;
     };
-    list.forEach(function(text, bi){
-      var pieces = layout(text), total = pieces.reduce(function(s, p){ return s + p.h; }, 0);
+    list.forEach(function(b){
+      var pieces = layout(b.t, b.img), total = pieces.reduce(function(s, p){ return s + p.h; }, 0);
       var sep = y > M ? 10 : 0;
       if(y + sep + total > PH - M && total <= PH - 2 * M) { nextCol(); sep = 0; }
       if(sep){ pdf.setLineWidth(1.2); pdf.setDrawColor(0, 0, 0); pdf.line(colX(), y + 4, colX() + CW, y + 4); y += sep; }

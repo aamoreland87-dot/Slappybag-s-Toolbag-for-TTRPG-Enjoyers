@@ -184,7 +184,11 @@
 .sb .sb-tr{font-family:var(--font-caps,sans-serif); text-transform:uppercase; font-size:.68em; letter-spacing:.04em; color:#fff; background:#5D0000; padding:1.5pt 4pt 1pt; border:1pt solid #d8c483; line-height:1.2}
 .sb .sb-tr.unc{background:#98513D} .sb .sb-tr.rar{background:#002664} .sb .sb-tr.uni{background:#54166E}
 .sb .sb-tr.size{background:#3A7A58} .sb .sb-tr.align{background:#576293}
-.sb .sb-hr{border-top:.75pt solid #000; margin:3pt 0; height:0}
+.sb .sb-hr{border-top:.75pt solid #000; margin:3pt 0; height:0; overflow:hidden}   /* overflow: stops short of the picture */
+/* the creature's picture, small, at the right under the level; the lines flow round it */
+.sb .sb-mini{float:right; width:1in; max-height:1.25in; object-fit:contain; object-position:top right; margin:1pt 0 4pt 8pt; user-select:none}
+.sbprint .sb-mini{width:1in; max-height:1.22in}
+.sb::after{content:""; display:block; clear:both}
 .sb .sb-l{margin:0; padding-left:1em; text-indent:-1em}
 .sb .sb-l.sub{padding-left:2em}
 .sb b{font-weight:600}
