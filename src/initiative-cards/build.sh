@@ -43,6 +43,7 @@ if [ "$target" = "artifact" ]; then
     printf '"bodyBold":"%s",' "$(b64 "$root/fonts/ebgaramond-600.ttf")"
     printf '"title":"%s",' "$(b64 "$root/fonts/eczar-700.ttf")"
     printf '"sub":"%s",' "$(b64 "$root/fonts/teko-700.ttf")"
+    printf '"subReg":"%s",' "$(b64 "$root/fonts/teko-400.ttf")"
     printf '"caps":"%s"' "$(b64 "$root/fonts/tauri-400.ttf")"
     echo '}</script>'
     echo '<script>'; cat "$root/toolbag-core.js" "$here/traits.js" "$here/app.js"; echo '</script>'

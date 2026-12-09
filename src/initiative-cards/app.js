@@ -92,7 +92,7 @@
     if(e.k === "passive") return COSTICO.passive;
     return null;
   }
-  var MARK_EM = 1;   /* a mark's height, in the row's type size (the CSS .rico carries the same) */
+  var MARK_EM = 0.72;   /* a mark's height, in the row's type size (the CSS .rico carries the same) */
   function markSvg(g){
     return '<svg class="rico" viewBox="0 0 ' + g.w + ' 24" aria-hidden="true">' +
       g.layers.map(function(l){ return '<path' + (l.paper ? ' class="pp"' : '') + ' d="' + l.p + '"/>'; }).join("") + '</svg>';
@@ -132,11 +132,12 @@
       {n:4, x:124, w:58, path:"M0,0 L44,0 L58,20 L44,40 L0,40 Z", point:{x:29, y:0, w:25, h:40, size:13}, grid:{
         4:[{x:15.5, y:0, w:13.5, h:20, size:7.5}, {x:15.5, y:20, w:13.5, h:20, size:7.5}, {x:2, y:0, w:13.5, h:20, size:7.5}, {x:2, y:20, w:13.5, h:20, size:7.5}]}}
     ]},
-    irw:{x:4.3, y:92, w:71, h:24, max:74, size:7, lh:7.6, pad:1.5},   /* grows from h to max as it fills; the saves and recall box move down */
-    skills:{x:78, y:130, labelW:79.5, gap:3, boxW:22.5, rowH:14.8, n:NSK, size:11, baseline:11},
-    saves:{x:4.3, y:122, w:71, labelW:36, rowH:20, size:12, lblSize:10.8, baseline:14},
+    /* the left column (immunities, saves, recall) is 58 wide, leaving the rows room for long ability names */
+    irw:{x:4.3, y:92, w:58, h:24, max:74, size:7, lh:7.6, pad:1.5},   /* grows from h to max as it fills; the saves and recall box move down */
+    skills:{x:65, y:130, labelW:92.5, gap:3, boxW:22.5, rowH:14.8, n:NSK, size:11, baseline:11},
+    saves:{x:4.3, y:122, w:58, labelW:28, rowH:20, size:12, lblSize:11.5, baseline:14},
     per:{x:78, y:92, w:105, capH:17, rowH:16, labelW:56, labelSize:8.8, senseSize:7, senseLh:7.8},
-    rec:{x:4.3, y:188, w:71, capH:18, rowH:22, capSize:10.8},
+    rec:{x:4.3, y:188, w:58, capH:18, rowH:22, capSize:11.5},
     img:{pad:4}
   };
 
@@ -1894,7 +1895,7 @@
   var fontsLoaded = false, fontData = null;
   /* The PDF is drawn with the page's own typefaces (jsPDF wants TrueType). The site build fetches
      them from fonts/ on the first export; the artifact build carries them inline in #pdfFonts. */
-  var FONT_FILES = {body:"ebgaramond-400.ttf", bodyBold:"ebgaramond-600.ttf", title:"eczar-700.ttf", sub:"teko-700.ttf", caps:"tauri-400.ttf"};
+  var FONT_FILES = {body:"ebgaramond-400.ttf", bodyBold:"ebgaramond-600.ttf", title:"eczar-700.ttf", sub:"teko-700.ttf", subReg:"teko-400.ttf", caps:"tauri-400.ttf"};
   function loadFontData(){
     if(fontData) return Promise.resolve(fontData);
     var raw = $("pdfFonts");
@@ -1910,7 +1911,7 @@
     var add = function(k, name, style){ pdf.addFileToVFS(FONT_FILES[k], F[k]); pdf.addFont(FONT_FILES[k], name, style); };
     add("body", "Sans", "normal"); add("bodyBold", "Sans", "bold");
     add("title", "Serif", "bold");
-    add("sub", "Sub", "bold");
+    add("sub", "Sub", "bold"); if(F.subReg) add("subReg", "Sub", "normal");   /* the saves' and recall labels are regular */
     add("caps", "Caps", "normal"); add("caps", "Caps", "bold");   /* Tauri has one weight */
     fontsLoaded = true;
   }
@@ -1961,8 +1962,8 @@
     /* centred, single line, shrunk to fit */
     var centred = function(s, x, w, baseline, size, fam){ if(!s) return; var sz = fit(s, w - 2, size, fam); font("bold", sz, fam); text(s, x + w / 2, baseline, {align:"center"}); };
     /* a caption: blue Teko centred in its cell, no fill, like the CSS .hdr / .lbl / .cap */
-    var bar = function(label, x, y, w, h, size){
-      accent(); font("bold", size, "Sub"); text(label, x + w / 2, y + h * 0.5 + size * 0.35, {align:"center"}); ink();
+    var bar = function(label, x, y, w, h, size, style){
+      accent(); font(style || "bold", size, "Sub"); text(label, x + w / 2, y + h * 0.5 + size * 0.35, {align:"center"}); ink();
     };
     var lines = function(s){ return String(s || "").split(/\n/).map(function(l){ return l.trim(); }).filter(Boolean); };
     ink();
@@ -2056,7 +2057,7 @@
           for(var ds = 1; ds > 0.5 && tw(sk.d) > s.labelW * 0.5; ds -= 0.05){ dsz = s.size * 0.72 * ds; font("normal", dsz); }
           dw = tw(sk.d) + s.size * 0.25;
         }
-        var mh = s.size * MARK_EM, mark = glyph ? mh * glyph.w / 24 + s.size * 0.2 : 0;
+        var mh = s.size * MARK_EM, mark = glyph ? mh * glyph.w / 24 + s.size * 0.16 : 0;
         if(lvl){ font("normal", s.size * 0.62, "Caps"); mark = tw(lvl) + s.size * 0.25; }
         var right = s.x + s.labelW - dw;
         var sz = fit(sk.n, s.labelW - dw - mark, s.size); font("bold", sz);
@@ -2104,7 +2105,7 @@
     var sv = G.saves;
     [["Fort","fort"],["Ref","ref"],["Will","will"]].forEach(function(q, k){
       var y = oy2 + sv.y + dl + k * sv.rowH;
-      bar(q[0], sv.x, y, sv.labelW, sv.rowH, sv.lblSize);
+      bar(q[0], sv.x, y, sv.labelW, sv.rowH, sv.lblSize, "normal");
       line(sv.x + sv.labelW, y, sv.x + sv.labelW, y + sv.rowH, 0.75);
       centred(d[q[1]], sv.x + sv.labelW, sv.w - sv.labelW, y + sv.baseline, sv.size);
       if(k) line(sv.x, y, sv.x + sv.w, y, 0.75);
@@ -2157,7 +2158,7 @@
     }
     /* recall info */
     var r2 = G.rec, ry = oy2 + r2.y + dl;
-    bar("Recall info", r2.x, ry, r2.w, r2.capH, r2.capSize);
+    bar("Recall info", r2.x, ry, r2.w, r2.capH, r2.capSize, "normal");
     line(r2.x, ry + r2.capH, r2.x + r2.w, ry + r2.capH, 0.75);
     pdf.setLineWidth(1); rect(r2.x, ry, r2.w, r2.capH + r2.rowH, "S");
     centred(d.recall, r2.x + 2, r2.w - 4, ry + r2.capH + 14.2, 12);

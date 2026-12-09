@@ -54,9 +54,9 @@
 .big{font-weight:700; font-size:20pt; line-height:26pt; text-align:center}
 .spdwrap{overflow:hidden}
 .tbl{border:1pt solid #000; display:grid; grid-auto-rows:1fr}
-.tbl > div{border-bottom:.75pt solid #000; display:grid; grid-template-columns:36pt 1fr}
+.tbl > div{border-bottom:.75pt solid #000; display:grid; grid-template-columns:28pt 1fr}
 .tbl > div:last-child{border-bottom:none}
-.tbl .lbl{color:var(--card-accent); font-family:var(--font-sub,sans-serif); font-weight:700; font-size:13.5pt; letter-spacing:.03em; display:flex; align-items:center; justify-content:center; border-right:.75pt solid #000}
+.tbl .lbl{color:var(--card-accent); font-family:var(--font-sub,sans-serif); font-weight:400; font-size:14pt; letter-spacing:.03em; display:flex; align-items:center; justify-content:center; border-right:.75pt solid #000}
 .tbl .val{font-weight:700; font-size:12pt; display:flex; align-items:center; justify-content:center; padding:0 2pt}
 .tbl .val .fit{width:100%; text-align:center}
 .blk{border:1pt solid #000; display:flex; flex-direction:column}
@@ -73,10 +73,12 @@
 .editor .senses{cursor:pointer}
 .editor .senses:hover{background:#e9edf3}
 .editor .senses:empty::before{content:"+ senses"; color:#b5b5b5; font-weight:400; font-style:italic}
+/* Fort, Ref, Will and Recall info are regular weight; Perception and the stat headers stay bold */
+.blk.rec .cap{font-weight:400; font-size:14pt}
 .blk.rec .row{display:flex; align-items:center; justify-content:center; padding:0 2pt}
 .blk.rec .row .fit{width:100%; font-weight:700; font-size:12pt; text-align:center}
 .skills{display:grid; grid-auto-rows:var(--rowh,14.8pt); --rowh:14.8pt; --skfs:12pt}
-.skills .sk{display:grid; grid-template-columns:79.5pt 3pt 22.5pt; align-items:center}
+.skills .sk{display:grid; grid-template-columns:92.5pt 3pt 22.5pt; align-items:center}
 .skills .sk .n{font-weight:700; font-size:var(--skfs); text-align:right; line-height:var(--rowh)}
 .skills .sk .m{
   font-weight:700; font-size:var(--skfs); line-height:calc(var(--rowh) - 1.5pt); text-align:center;
@@ -145,7 +147,7 @@
 /* rows: a reaction, action or spell sits in the same row a skill would, with its cost glyph or rank */
 .skills .sk.ex .n{font-weight:700}
 /* the action-cost / reaction / passive mark: 24 units tall, as wide as it needs, one type-size tall (MARK_EM in app.js) */
-.rico{height:var(--skfs,11pt); width:auto; flex:none; display:inline-block; margin-right:calc(var(--skfs,11pt) * .2); overflow:visible}
+.rico{height:calc(var(--skfs,11pt) * .72); width:auto; flex:none; display:inline-block; margin-right:calc(var(--skfs,11pt) * .16); overflow:visible}
 .rico path{fill:var(--card-accent)}
 .rico path.pp{fill:#fff}
 .rlvl{font-family:var(--font-caps,sans-serif); font-size:.62em; letter-spacing:.04em; color:var(--card-accent); margin-right:.3em; vertical-align:.12em}
