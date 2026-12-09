@@ -1,0 +1,1116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>PF2E Settlement Sheets</title><link rel="stylesheet" href="fonts.css"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Build Pathfinder 2e (Remaster) settlement sheets from the GM Core settlement stat block, with item, spellcasting and Earn Income limits worked out from the settlement's level."></head><body>
+
+<style>
+:root{
+  --ink:#1A1820; --ink-2:#575060; --ink-3:#8A8290;
+  --paper:#FFFFFF; --ground:#F2F0EB; --rule:#CFC7B8; --rule-soft:#E4DED2;
+  --accent:#5E4A12; --accent-2:#8C7230; --on-accent:#FFFFFF;
+  --chip:#ECE6D8; --ghost:#B5AD9C;
+  --shadow:0 1px 2px rgba(26,24,32,.06), 0 12px 30px rgba(26,24,32,.10);
+  --serif:var(--font-title); --sub:var(--font-sub); --caps:var(--font-caps); --sans:var(--font-body);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ink:#EAE4E2; --ink-2:#B0A6AC; --ink-3:#847A82;
+    --paper:#1E1B21; --ground:#131215; --rule:#3E3841; --rule-soft:#2C282F;
+    --accent:#D9BF7A; --accent-2:#B09550; --on-accent:#1E1B21; --chip:#2A2620; --ghost:#6A6068;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 14px 34px rgba(0,0,0,.45);
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#EAE4E2; --ink-2:#B0A6AC; --ink-3:#847A82;
+  --paper:#1E1B21; --ground:#131215; --rule:#3E3841; --rule-soft:#2C282F;
+  --accent:#D9BF7A; --accent-2:#B09550; --on-accent:#1E1B21; --chip:#2A2620; --ghost:#6A6068;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 14px 34px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html{color-scheme:light dark}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45;padding:0 0 4rem}
+[hidden]{display:none !important}
+img{max-width:100%}
+
+/* ================= toolbar (same as the card tools) ================= */
+.bar{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--rule);padding:.6rem clamp(.6rem,3vw,2rem);display:flex;flex-direction:column;gap:.45rem}
+.bar-row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem}
+.bar h1{font-family:var(--serif);font-size:1.15rem;font-weight:700;margin:0;white-space:nowrap}
+.bar h1 .sub{color:var(--accent);font-weight:600}
+.toolbag{display:flex;flex:0 0 auto;align-items:center;gap:.6rem;position:relative}
+.toolbag .home{font-family:var(--caps);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-decoration:none;white-space:nowrap}
+.toolbag .home:hover{color:var(--accent)}
+.switch summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:.3rem;white-space:nowrap}
+.switch summary::-webkit-details-marker{display:none}
+.switch summary::after{content:"\25BE";color:var(--accent);font-size:.8rem}
+.switch[open] summary::after{content:"\25B4"}
+.switch .menu{position:absolute;left:0;top:calc(100% + .45rem);z-index:30;margin:0;padding:.3rem 0;list-style:none;min-width:13rem;background:var(--paper);border:1px solid var(--rule);border-radius:2px;box-shadow:var(--shadow)}
+.switch .menu a{display:block;padding:.5rem 1rem;color:var(--ink);text-decoration:none;font-family:var(--caps);font-size:.82rem;letter-spacing:.06em;text-transform:uppercase}
+.switch .menu a:hover{background:var(--chip);color:var(--accent)}
+.switch .menu a[aria-current="page"]{color:var(--accent)}
+.switch .menu a[aria-current="page"]::before{content:"\25B8 "}
+.switch .menu .all{border-top:1px solid var(--rule-soft);margin-top:.3rem;padding-top:.3rem}
+.bar .grow{flex:1 1 1rem}
+.bar-group{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.bar-label{font-family:var(--caps);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.tog,.btn{font-family:var(--caps);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:2px}
+.tog{font-size:.8rem;border:1px solid var(--rule);background:var(--chip);color:var(--ink-2);padding:.22rem .55rem}
+.tog[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.seg{display:inline-flex;border:1px solid var(--ink-2);border-radius:2px;overflow:hidden}
+.seg .tog{border:none;border-radius:0;background:transparent;color:var(--ink-2);padding:.26rem .7rem}
+.seg .tog + .tog{border-left:1px solid var(--rule)}
+.seg .tog[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+span.tog{display:inline-flex;align-items:center}
+#z-lvl{min-width:3.6em;justify-content:center;cursor:default;font-variant-numeric:tabular-nums}
+.btn{font-size:.82rem;border:1px solid var(--ink-2);background:transparent;color:var(--ink);padding:.28rem .7rem}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.solid{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.solid:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.small{font-size:.72rem;padding:.15rem .5rem}
+.btn:disabled{opacity:.45;cursor:default}
+.tog:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+.opts summary{font-family:var(--caps);font-size:.8rem;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;width:max-content;list-style:none}
+.opts summary::-webkit-details-marker{display:none}
+.opts summary::before{content:"▸ ";color:var(--accent)}
+.opts[open] summary::before{content:"▾ "}
+.opts-body{display:flex;flex-wrap:wrap;gap:.5rem 1.1rem;align-items:center;padding-top:.45rem;margin-top:.35rem;border-top:1px solid var(--rule-soft)}
+.status{font-family:var(--caps);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.status b{color:var(--accent);font-weight:700}
+
+/* ================= editor ================= */
+.view{padding:1.2rem clamp(.6rem,2.5vw,2rem) 0}
+.editor{display:grid;grid-template-columns:minmax(300px,470px) 1fr;gap:1.4rem;align-items:start}
+@media (max-width:900px){.editor{grid-template-columns:1fr}}
+.form{display:flex;flex-direction:column;gap:.7rem}
+.fs{background:var(--paper);border:1px solid var(--rule);border-radius:3px;padding:.2rem .9rem .8rem}
+.fs > summary{font-family:var(--sub);font-size:1.35rem;line-height:1.1;font-weight:600;color:var(--accent);cursor:pointer;list-style:none;padding:.5rem 0 .3rem;letter-spacing:.02em;text-transform:uppercase}
+.fs > summary::-webkit-details-marker{display:none}
+.fs > summary::before{content:"▸ ";font-size:.9rem}
+.fs[open] > summary::before{content:"▾ "}
+.fs > summary small{font-family:var(--caps);font-size:.7rem;letter-spacing:.06em;color:var(--ink-3);text-transform:none;font-weight:400;margin-left:.4rem}
+.fld{display:flex;flex-direction:column;gap:.15rem;margin:.45rem 0 0;font-family:var(--caps);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.fld .hint{text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:.85rem;color:var(--ink-3)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.row3{display:grid;grid-template-columns:5.5rem 1fr auto;gap:.6rem;align-items:end}
+input,textarea,select{font:inherit;font-family:var(--sans);font-size:1rem;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:2px;padding:.35rem .5rem;width:100%;text-transform:none;letter-spacing:0}
+textarea{resize:vertical;min-height:2.6rem;line-height:1.35}
+input[type=checkbox]{width:auto}
+.chk{display:flex;align-items:center;gap:.4rem;font-family:var(--sans);font-size:.95rem;color:var(--ink-2);text-transform:none;letter-spacing:0;margin-top:.45rem}
+.sugs{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.3rem}
+.sugs button{font-family:var(--caps);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);background:var(--chip);color:var(--ink-2);border-radius:2px;padding:.1rem .4rem;cursor:pointer}
+.sugs button:hover{border-color:var(--accent);color:var(--accent)}
+.sugs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.list{display:flex;flex-direction:column;gap:.5rem;margin-top:.5rem}
+.item{border:1px solid var(--rule-soft);border-left:3px solid var(--accent-2);border-radius:2px;padding:.4rem .5rem .5rem;display:grid;gap:.35rem;background:var(--paper)}
+.item .top{display:flex;gap:.4rem;align-items:center}
+.item .top input{flex:1}
+.item .x{flex:0 0 auto;border:0;background:transparent;color:var(--ink-3);font-size:1.15rem;cursor:pointer;padding:0 .3rem;line-height:1}
+.item .x:hover{color:var(--accent)}
+.item .mv{flex:0 0 auto;border:0;background:transparent;color:var(--ink-3);cursor:pointer;padding:0 .15rem;font-size:.85rem}
+.item .two{display:grid;grid-template-columns:1fr 4.5rem;gap:.4rem}
+.poprow{display:grid;grid-template-columns:1fr 4.5rem auto;gap:.4rem;align-items:center}
+.poprow .x{border:0;background:transparent;color:var(--ink-3);font-size:1.15rem;cursor:pointer}
+.addrow{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.5rem}
+.note{font-size:.9rem;color:var(--ink-3);margin:.35rem 0 0}
+.note b{color:var(--accent)}
+.warn{color:#9B2C1F}
+.pic-row{display:flex;gap:.6rem;align-items:center;margin-top:.5rem}
+.pic-row img{width:72px;height:72px;object-fit:cover;border:1px solid var(--rule)}
+
+/* preview */
+.preview{position:sticky;top:7.5rem}
+@media (max-width:900px){.preview{position:static}}
+.pv-cap{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;margin:0 0 .45rem;font-family:var(--caps);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.pv-cap b{color:var(--accent)}
+.pv-cap .bad{color:#B4442F}
+.pages{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}
+.pv{position:relative;flex:0 0 auto;box-shadow:var(--shadow);background:#fff}
+.pv-scale{position:absolute;left:0;top:0;transform-origin:0 0}
+
+/* library */
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.9rem}
+.lcard{background:var(--paper);border:1px solid var(--rule);border-radius:3px;padding:.75rem .9rem;display:flex;flex-direction:column;gap:.3rem;position:relative}
+.lcard.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.lcard h3{font-family:var(--serif);font-size:1.15rem;margin:0;line-height:1.15;padding-right:2rem}
+.lcard .meta{font-family:var(--caps);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.lcard p{margin:0;color:var(--ink-2);font-size:.95rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lcard .acts{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.3rem}
+.lcard .pick{position:absolute;top:.7rem;right:.75rem;width:1.15rem;height:1.15rem;accent-color:var(--accent)}
+.empty{color:var(--ink-3);font-size:1.05rem}
+.lib-top{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.9rem}
+.lib-top input{max-width:18rem}
+
+/* modals */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,10,14,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 1rem;overflow:auto}
+.modal .box{background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:3px;box-shadow:var(--shadow);width:min(640px,100%);padding:1rem 1.2rem 1.2rem}
+.modal h2{font-family:var(--serif);font-size:1.3rem;margin:0 0 .4rem}
+.modal p{margin:.3rem 0 .6rem;color:var(--ink-2)}
+.modal textarea{min-height:16rem;font-size:.92rem}
+.modal .acts{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.8rem;flex-wrap:wrap}
+.npcpick{max-height:50vh;overflow:auto;border:1px solid var(--rule-soft);padding:.3rem .5rem}
+.npcpick label{display:flex;gap:.5rem;align-items:center;padding:.25rem 0;border-bottom:1px solid var(--rule-soft)}
+.npcpick label:last-child{border-bottom:0}
+.toast{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--paper);padding:.55rem 1rem;border-radius:3px;font-size:.95rem;box-shadow:var(--shadow);max-width:90vw}
+
+#printRoot{display:none}
+@media print{
+  @page{size:letter;margin:0}
+  html,body{background:#fff !important;padding:0;margin:0}
+  body > *:not(#printRoot){display:none !important}
+  #printRoot{display:block}
+  #printRoot .page{break-after:page;page-break-after:always;box-shadow:none}
+  #printRoot .page:last-child{break-after:auto;page-break-after:auto}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+
+<!-- The printed sheet. Everything in here is sized in CSS px at 96/in on a letter page; --fs is set by the fitter. -->
+<style id="sheetCss">
+.page{
+  --ink:#1A1820; --ink-2:#4B4552; --ink-3:#8A8290; --rule:#CFC7B8; --rule-soft:#E4DED2;
+  --accent:#5E4A12; --accent-2:#8C7230; --chip:#EFE9DB; --fs:12px;
+  width:816px; height:1056px; background:#fff; color:var(--ink); position:relative; overflow:hidden;
+  font-family:"EB Garamond", Garamond, Georgia, serif; font-size:var(--fs); line-height:1.32; color-scheme:light;
+}
+.page *{box-sizing:border-box}
+.page .pg-in{position:absolute; left:48px; right:48px; top:44px; bottom:56px; overflow:hidden; display:flex; flex-direction:column}
+.page .sh-head{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; border-bottom:2px solid var(--ink); padding-bottom:2px}
+.page .sh-name{font-family:"Eczar", Georgia, serif; font-weight:700; font-size:calc(var(--fs) * 2.6); line-height:1.05; margin:0; letter-spacing:-.01em; text-transform:uppercase}
+.page .sh-lvl{font-family:"Teko", "Arial Narrow", sans-serif; font-weight:600; font-size:calc(var(--fs) * 2.1); line-height:1; white-space:nowrap; text-transform:uppercase; padding-bottom:2px}
+.page .sh-sub{font-family:"Teko", "Arial Narrow", sans-serif; font-weight:500; font-size:calc(var(--fs) * 1.6); line-height:1; text-transform:uppercase; color:var(--accent)}
+.page .sh-traits{display:flex; flex-wrap:wrap; gap:3px; margin:5px 0 0}
+.page .trait{font-family:"Tauri", "Trebuchet MS", sans-serif; font-size:calc(var(--fs) * .78); letter-spacing:.06em; text-transform:uppercase; background:var(--accent); color:#fff; padding:2px 7px 1px; border:1px solid var(--accent)}
+.page .trait.type{background:#1A1820; border-color:#1A1820}
+.page .sh-desc{margin:6px 0 0; font-style:italic; font-size:calc(var(--fs) * 1.08)}
+.page .sh-cols{display:flex; gap:20px; margin-top:10px; align-items:stretch; flex:1 1 auto; min-height:0}
+.page .sh-main{flex:1 1 auto; min-width:0}
+.page .sh-side{flex:0 0 236px; display:flex; flex-direction:column; gap:10px}
+.page .sb p{margin:0 0 3px; padding-left:1.1em; text-indent:-1.1em}
+.page .sb b, .page .ent b{font-weight:600}
+.page .lbl{font-weight:600}
+.page .fill{display:inline-block; width:70%; border-bottom:1px solid var(--ink-3); height:.9em; vertical-align:baseline}
+.page .cap{font-family:"Teko", "Arial Narrow", sans-serif; font-weight:600; font-size:calc(var(--fs) * 1.55); line-height:1; text-transform:uppercase; color:var(--accent); margin:12px 0 4px; padding-bottom:1px; border-bottom:1px solid var(--rule)}
+.page .ent{margin:0 0 5px}
+.page .ent .who{font-weight:600}
+.page .ent .role{color:var(--ink-2)}
+.page .ent .lv{font-family:"Tauri", sans-serif; font-size:calc(var(--fs) * .72); letter-spacing:.06em; text-transform:uppercase; color:var(--accent); white-space:nowrap}
+.page .blankent{height:calc(var(--fs) * 2.6); border-bottom:1px solid var(--rule); margin-bottom:4px}
+.page .sh-pic{width:236px; max-height:236px; object-fit:cover; border:1px solid var(--rule); display:block}
+.page .glance{border:1px solid var(--ink); border-top:5px solid var(--accent); padding:6px 9px 8px; background:#fff}
+.page .glance h3{font-family:"Teko", "Arial Narrow", sans-serif; font-weight:600; font-size:calc(var(--fs) * 1.45); line-height:1; text-transform:uppercase; margin:0 0 4px}
+.page .glance .g{margin:0 0 5px; font-size:calc(var(--fs) * .95)}
+.page .glance .gk{display:block; font-family:"Tauri", sans-serif; font-size:calc(var(--fs) * .7); letter-spacing:.07em; text-transform:uppercase; color:var(--accent)}
+.page .glance table{width:100%; border-collapse:collapse; font-size:calc(var(--fs) * .85); margin-top:2px}
+.page .glance th{font-family:"Tauri", sans-serif; font-weight:400; font-size:calc(var(--fs) * .62); letter-spacing:.05em; text-transform:uppercase; color:var(--ink-3); text-align:left; padding:1px 2px}
+.page .glance td{padding:1px 2px; border-top:1px solid var(--rule-soft); white-space:nowrap}
+.page .glance .gsrc{font-size:calc(var(--fs) * .72); color:var(--ink-3); margin-top:4px}
+.page .notesbox{border:1px solid var(--rule); min-height:110px; padding:5px 7px; flex:1 1 auto}
+.page .notesbox .gk{display:block; font-family:"Tauri", sans-serif; font-size:calc(var(--fs) * .7); letter-spacing:.07em; text-transform:uppercase; color:var(--ink-3)}
+.page .cols2{column-count:2; column-gap:22px; margin-top:6px}
+.page .cols2 .cap:first-child{margin-top:4px}
+.page .cols2 .cap{break-after:avoid}
+.page .cols2 .ent{break-inside:avoid}
+.page ul.hooks{margin:0; padding-left:1.1em}
+.page ul.hooks li{margin:0 0 4px}
+.page .sh-foot{position:absolute; left:48px; right:48px; bottom:24px; display:flex; justify-content:space-between; font-family:"Tauri", sans-serif; font-size:8.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-3); border-top:1px solid var(--rule); padding-top:4px}
+.page .ghost{color:var(--ink-3)}
+</style>
+
+<div class="bar">
+  <div class="bar-row">
+    <nav class="toolbag" aria-label="Toolbag">
+      <a class="home" href="index.html">&lsaquo; Toolbag</a>
+      <details class="switch" id="toolSwitch">
+        <summary title="Switch tool"><h1>Settlement Sheets <span class="sub">&middot; PF2e</span></h1></summary>
+        <ul class="menu">
+          <li><a href="item-cards.html">Item Cards</a></li>
+          <li><a href="feat-cards.html">Feat Cards</a></li>
+          <li><a href="spell-cards.html">Spell Cards</a></li>
+          <li><a href="initiative-cards.html">Initiative Cards</a></li>
+          <li><a href="hazard-cards.html">Hazard Cards</a></li>
+          <li><a href="settlement-sheet.html" aria-current="page">Settlement Sheets</a></li>
+          <li class="all"><a href="index.html">All tools</a></li>
+        </ul>
+      </details>
+    </nav>
+    <div class="seg" role="group" aria-label="View">
+      <button class="tog" data-view="editor" aria-pressed="true">Editor</button>
+      <button class="tog" data-view="library" aria-pressed="false">Library</button>
+      <button class="tog" data-view="sheet" aria-pressed="false">Print sheet</button>
+    </div>
+    <div class="grow"></div>
+    <div class="bar-group" data-for="editor">
+      <button class="tog" id="blanks" aria-pressed="false" title="Print empty fields as blank lines to fill in by hand">Show empty fields</button>
+      <button class="btn" id="importBtn" title="Fill the sheet from a settlement stat block pasted from Archives of Nethys, a book, or Claude">Import</button>
+      <button class="btn" id="newCard" title="Start a blank settlement. Saved ones stay in your library.">New</button>
+      <button class="btn solid" id="saveCard" title="Save this settlement to your library">Save</button>
+    </div>
+    <div class="bar-group" data-for="library" hidden>
+      <span class="bar-label">Sort</span>
+      <div class="seg" role="group" aria-label="Sort">
+        <button class="tog" data-sort="name" aria-pressed="false">Name</button>
+        <button class="tog" data-sort="level" aria-pressed="false">Level</button>
+        <button class="tog" data-sort="edited" aria-pressed="true">Edited</button>
+      </div>
+      <button class="btn" id="selAll">Select all</button>
+      <button class="btn" id="selNone">Select none</button>
+      <button class="btn solid" id="toSheet">Print sheet (0)</button>
+    </div>
+    <div class="bar-group" data-for="sheet" hidden>
+      <button class="btn" id="printBrowser" title="Open your browser's Print dialog (choose Save as PDF there for a file)">Print</button>
+      <button class="btn solid" id="savePdf" title="Download the sheets as a PDF">Save PDF</button>
+    </div>
+  </div>
+  <details class="opts" id="opts">
+    <summary>Options</summary>
+    <div class="opts-body">
+      <div class="bar-group">
+        <span class="bar-label">Zoom</span>
+        <div class="seg" role="group" aria-label="Screen zoom">
+          <button class="tog" id="z-out" aria-label="Zoom out">&minus;</button>
+          <span class="tog" id="z-lvl" aria-live="polite">Fit</span>
+          <button class="tog" id="z-in" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="bar-group">
+        <span class="bar-label">Theme</span>
+        <div class="seg" role="group" aria-label="Theme">
+          <button class="tog" data-theme="" aria-pressed="true">Auto</button>
+          <button class="tog" data-theme="light" aria-pressed="false">Light</button>
+          <button class="tog" data-theme="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+      <div class="bar-group">
+        <button class="btn" id="example">Example</button>
+        <button class="btn" id="clear">Clear sheet</button>
+        <button class="btn" id="backup" title="Download every saved settlement as a JSON file">Back up library</button>
+        <button class="btn" id="restore" title="Add settlements from a backup file">Restore</button>
+        <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      </div>
+      <span class="status" id="status">Library: starting…</span>
+    </div>
+  </details>
+</div>
+
+<!-- ================= EDITOR ================= -->
+<section class="view editor" id="editorView">
+  <form class="form" id="form" autocomplete="off" onsubmit="return false">
+    <details class="fs" open>
+      <summary>Settlement</summary>
+      <label class="fld">Name<input id="f-name" data-f="name" placeholder="Brindlewatch"></label>
+      <div class="row3">
+        <label class="fld">Level<input id="f-level" data-f="level" type="number" min="-1" max="25" step="1" inputmode="numeric"></label>
+        <label class="fld">Type
+          <select id="f-type" data-f="type">
+            <option value="village">Village</option><option value="town">Town</option>
+            <option value="city">City</option><option value="metropolis">Metropolis</option>
+          </select>
+        </label>
+        <label class="chk" style="margin-bottom:.4rem"><input type="checkbox" id="f-typeAuto" data-f="typeAuto" checked> Match level</label>
+      </div>
+      <p class="note" id="typeNote"></p>
+      <label class="fld">Other traits <span class="hint">comma separated: ancestries, academic, coastal…</span><input id="f-traits" data-f="traits" placeholder="Human, Halfling"></label>
+      <div class="sugs" id="traitSugs"></div>
+      <label class="fld">Description <span class="hint">one sentence on its role in the story or region</span><textarea id="f-desc" data-f="desc" rows="2"></textarea></label>
+    </details>
+
+    <details class="fs" open>
+      <summary>Stat block</summary>
+      <label class="fld">Government<input id="f-gov" data-f="gov" placeholder="Mayor (elected leader)"></label>
+      <div class="row2">
+        <label class="fld">Population<input id="f-popTotal" data-f="popTotal" placeholder="1,480"></label>
+        <span></span>
+      </div>
+      <div class="fld">Population breakdown <span class="hint">shown in parentheses after the total</span></div>
+      <div class="list" id="popList"></div>
+      <div class="addrow"><button class="btn small" type="button" id="popAdd">+ Ancestry</button><span class="note" id="popSum"></span></div>
+      <label class="fld">Languages <span class="hint">alphabetized when printed</span><input id="f-langs" data-f="langs" placeholder="Common, Dwarven, Halfling"></label>
+      <label class="fld">Religions <span class="hint">put an official religion's “(official)” after it</span><input id="f-rel" data-f="rel" placeholder="Erastil, Abadar (official), Desna"></label>
+      <label class="fld">Prohibited<input id="f-prohib" data-f="prohib" placeholder="Norgorber"></label>
+      <label class="fld">Threats<textarea id="f-threats" data-f="threats" rows="2" placeholder="river trolls, smugglers, a feud between guilds"></textarea></label>
+    </details>
+
+    <details class="fs" open>
+      <summary>Features <small>special rules that set it apart</small></summary>
+      <div class="list" id="featList"></div>
+      <div class="addrow">
+        <button class="btn small" type="button" id="featAdd">+ Feature</button>
+        <select id="featPreset" style="width:auto;font-size:.85rem">
+          <option value="">+ From GM Core…</option>
+        </select>
+      </div>
+    </details>
+
+    <details class="fs" open>
+      <summary>Significant NPCs</summary>
+      <div class="list" id="npcList"></div>
+      <div class="addrow">
+        <button class="btn small" type="button" id="npcAdd">+ NPC</button>
+        <button class="btn small" type="button" id="npcFromLib" title="Add NPCs and creatures you've saved in Initiative Cards">+ From Initiative Cards</button>
+      </div>
+    </details>
+
+    <details class="fs">
+      <summary>Places &amp; shops <small>page 2</small></summary>
+      <div class="fld">Places of interest</div>
+      <div class="list" id="placeList"></div>
+      <div class="addrow"><button class="btn small" type="button" id="placeAdd">+ Place</button></div>
+      <div class="fld" style="margin-top:.9rem">Shops &amp; services</div>
+      <div class="list" id="shopList"></div>
+      <div class="addrow"><button class="btn small" type="button" id="shopAdd">+ Shop</button></div>
+    </details>
+
+    <details class="fs">
+      <summary>Hooks &amp; notes <small>page 2</small></summary>
+      <label class="fld">Rumors &amp; adventure hooks <span class="hint">one per line</span><textarea id="f-hooks" data-f="hooks" rows="4"></textarea></label>
+      <label class="fld">GM notes<textarea id="f-notes" data-f="notes" rows="4"></textarea></label>
+    </details>
+
+    <details class="fs">
+      <summary>Sheet options</summary>
+      <label class="chk"><input type="checkbox" id="f-glance" data-f="glance" checked> “At the table” box (item, spell and Earn Income limits from the level)</label>
+      <label class="chk"><input type="checkbox" id="f-notesBox" data-f="notesBox" checked> Blank notes box under it</label>
+      <label class="chk"><input type="checkbox" id="f-page2" data-f="page2" checked> Print page 2 (places, shops, hooks, notes) when it has anything</label>
+      <div class="pic-row">
+        <img id="picThumb" alt="" hidden>
+        <button class="btn small" type="button" id="picPick">Picture…</button>
+        <button class="btn small" type="button" id="picClear" hidden>Remove picture</button>
+        <input type="file" id="picFile" accept="image/*" hidden>
+      </div>
+      <p class="note">A map, crest or view of the town, shown above the “At the table” box.</p>
+    </details>
+  </form>
+
+  <div class="preview">
+    <div class="pv-cap"><span id="fitNote">Letter page</span><span id="pgCount"></span></div>
+    <div class="pages" id="edPages"></div>
+  </div>
+</section>
+
+<!-- ================= LIBRARY ================= -->
+<section class="view" id="libraryView" hidden>
+  <div class="lib-top"><button class="btn solid" id="libNew" type="button">+ New settlement</button><input type="search" id="libSearch" placeholder="Search names and traits"></div>
+  <div class="lib" id="lib"></div>
+  <p class="empty" id="libEmpty" hidden>No saved settlements yet. Build one in the editor and press Save.</p>
+</section>
+
+<!-- ================= PRINT SHEET ================= -->
+<section class="view" id="sheetView" hidden>
+  <p class="note" id="sheetNote"></p>
+  <div class="pages" id="shPages"></div>
+</section>
+
+<section class="modal" id="importModal" hidden role="dialog" aria-label="Import a settlement">
+  <div class="box">
+    <h2>Import a settlement</h2>
+    <p>Paste a settlement stat block: the page text from Archives of Nethys, a stat block typed from a book, or one Claude wrote for you. The name line (“Otari Settlement 4”), Government, Population, Languages, Religions, Threats and the NPC list are read; everything else goes in as features.</p>
+    <textarea id="importText" placeholder="Brindlewatch    Settlement 3&#10;Town  Human  Halfling&#10;A walled market town…&#10;Government Toll council&#10;Population 1,480 (72% humans, 14% halflings…)&#10;…"></textarea>
+    <label class="chk"><input type="checkbox" id="importKeep"> Keep what's already on the sheet and only fill empty fields</label>
+    <div class="acts"><button class="btn" type="button" data-close>Cancel</button><button class="btn solid" type="button" id="importGo">Fill the sheet</button></div>
+  </div>
+</section>
+
+<section class="modal" id="npcModal" hidden role="dialog" aria-label="Add NPCs from Initiative Cards">
+  <div class="box">
+    <h2>Add from Initiative Cards</h2>
+    <p>Tick the creatures and NPCs to list as significant NPCs. Their name and level come across; add a line on who they are.</p>
+    <input type="search" id="npcSearch" placeholder="Search">
+    <div class="npcpick" id="npcPick" style="margin-top:.5rem"></div>
+    <div class="acts"><button class="btn" type="button" data-close>Cancel</button><button class="btn solid" type="button" id="npcGo">Add</button></div>
+  </div>
+</section>
+
+<div id="printRoot" aria-hidden="true"></div>
+
+<script src="toolbag-core.js?v=92806bf4"></script>
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var LIB_KEY = "pf2e-settlement-lib", DRAFT = "pf2e-settlement-draft", SEL_KEY = "pf2e-settlement-sel",
+    VIEW_KEY = "pf2e-settlement-view", ZOOM_KEY = "pf2e-settlement-zoom", THEME_KEY = "pf2e-settlement-theme", SORT_KEY = "pf2e-settlement-sort";
+var PAGE_W = 816, PAGE_H = 1056;
+
+/* ======================= rules (GM Core / Player Core, Remaster) ======================= */
+/* Settlement type by level: GM Core p. 170 — village 0–1, town 2–4, city 5–7, metropolis 8+. */
+function typeFor(l){ l = +l || 0; return l <= 1 ? "village" : l <= 4 ? "town" : l <= 7 ? "city" : "metropolis"; }
+var TYPE_RANGE = {village:"0–1", town:"2–4", city:"5–7", metropolis:"8+"};
+/* DCs by level (GM Core, Level-Based DCs). Index = level + 1, so -1 → 13. */
+var LEVEL_DC = [13,14,15,16,18,19,20,22,23,24,26,27,28,30,31,32,34,35,36,38,39,40,42,44,46,48,50];
+function levelDc(l){ l = Math.max(-1, Math.min(25, +l || 0)); return LEVEL_DC[l + 1]; }
+/* Income Earned per day (Player Core p. 228), in copper: failed, trained, expert, master, legendary. */
+var INCOME = [
+  [1,5,5,5,5],[2,20,20,20,20],[4,30,30,30,30],[8,50,50,50,50],[10,70,80,80,80],
+  [20,90,100,100,100],[30,150,200,200,200],[40,200,250,250,250],[50,250,300,300,300],[60,300,400,400,400],
+  [70,400,500,600,600],[80,500,600,800,800],[90,600,800,1000,1000],[100,700,1000,1500,1500],[150,800,1500,2000,2000],
+  [200,1000,2000,2800,2800],[250,1300,2500,3600,4000],[300,1500,3000,4500,5500],[400,2000,4500,7000,9000],
+  [600,3000,6000,10000,13000],[800,4000,7500,15000,20000]
+];
+function coins(cp){
+  var gp = Math.floor(cp / 100), sp = Math.floor(cp % 100 / 10), c = cp % 10, out = [];
+  if(gp) out.push(gp.toLocaleString() + " gp"); if(sp) out.push(sp + " sp"); if(c) out.push(c + " cp");
+  return out.join(" ") || "—";
+}
+/* The highest spell rank a caster of the settlement's level can cast (GM Core: a 9th-level city
+   can typically find someone to cast a 5th-rank common spell). */
+function spellRank(l){ l = +l || 0; return Math.min(10, Math.max(1, Math.ceil(Math.max(1, l) / 2))); }
+function ord(n){ var s = ["th","st","nd","rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+
+/* GM Core's sample settlement abilities, in brief. The GM can rename and change any of them. */
+var PRESETS = [
+  {n:"City of Artisans (weapons)", t:"Famous for one kind of goods (change the word in parentheses). Items of that kind up to 4 levels above the settlement's level are for sale here."},
+  {n:"Artists' Haven", t:"Higher-level Earn Income tasks for Performance and art are easier to find, and buyers here pay more for art."},
+  {n:"Magical Academy", t:"Paying a teacher here to help Learn a Spell of the academy's tradition gives a +2 circumstance bonus to the check. The GM may allow uncommon spells and rituals."},
+  {n:"Religious Bias", t:"Visible worshippers of the favored deity get a +1 circumstance bonus to Make an Impression, Request and Gather Information with Diplomacy here; worshippers of that deity's foes take a –1 circumstance penalty to the same checks."},
+  {n:"Scholarly", t:"After 1d4 hours in the town's libraries, a character can consult a scholarly journal on a common subject before they Recall Knowledge."}
+];
+var TRAIT_SUGS = ["Human","Dwarf","Elf","Gnome","Goblin","Halfling","Leshy","Orc","Kobold","Academic","Coastal","Frontier","Magical","Mining","Port","Religious","Trade","Underground"];
+
+/* ======================= state ======================= */
+function blank(){
+  return {id:null, name:"", level:1, type:"village", typeAuto:true, traits:"", desc:"", gov:"", popTotal:"", pop:[],
+    langs:"", rel:"", prohib:"", threats:"", feats:[], npcs:[], places:[], shops:[], hooks:"", notes:"",
+    image:"", glance:true, notesBox:true, page2:true};
+}
+var cur = blank(), blanks = false, zoom = 0, Lib = {items:[], ready:false}, sel = {}, view = "editor", sortBy = "edited";
+try{ blanks = localStorage.getItem("pf2e-settlement-blanks") === "1"; }catch(e){}
+try{ zoom = +localStorage.getItem(ZOOM_KEY) || 0; }catch(e){}
+try{ sel = JSON.parse(localStorage.getItem(SEL_KEY) || "{}") || {}; }catch(e){ sel = {}; }
+try{ sortBy = localStorage.getItem(SORT_KEY) || "edited"; }catch(e){}
+
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+/* **bold**, *italic*, line breaks */
+function rich(s){
+  return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, "$1<i>$2</i>").replace(/\n/g, "<br>");
+}
+function toast(msg){
+  var t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 3200);
+}
+function splitList(s){ return String(s || "").split(/\s*[,;]\s*/).map(function(x){ return x.trim(); }).filter(Boolean); }
+function cap1(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+/* ======================= the sheet ======================= */
+function line(label, val, show){
+  if(val) return '<p><span class="lbl">' + label + '</span> ' + rich(val) + '</p>';
+  return show ? '<p><span class="lbl">' + label + '</span> <span class="fill"></span></p>' : "";
+}
+function popText(d){
+  var parts = (d.pop || []).filter(function(p){ return p.who || p.pct; }).map(function(p){
+    var n = String(p.pct || "").trim(); if(n && !/%$/.test(n)) n += "%";
+    return (n ? n + " " : "") + (p.who || "");
+  });
+  var t = String(d.popTotal || "").trim();
+  if(/^\d{4,}$/.test(t)) t = (+t).toLocaleString("en-US");
+  return t + (parts.length ? " (" + parts.join(", ") + ")" : "");
+}
+function langsText(d){ return splitList(d.langs).sort(function(a, b){ return a.localeCompare(b); }).join(", "); }
+function artisanLines(d){
+  var L = +d.level || 0;
+  return (d.feats || []).filter(function(f){ return /artisan/i.test(f.n || ""); }).map(function(f){
+    var m = /\(([^)]+)\)/.exec(f.n || "");
+    return (m ? cap1(m[1]) : "Its specialty") + ": up to level " + (L + 4);
+  });
+}
+function glanceHtml(d){
+  var L = Math.round(+d.level || 0), row = INCOME[Math.max(0, Math.min(20, L))], art = artisanLines(d);
+  var academy = (d.feats || []).some(function(f){ return /academy/i.test(f.n || ""); });
+  return '<div class="glance"><h3>At the table</h3>' +
+    '<div class="g"><span class="gk">Items for sale</span>Common items of level ' + Math.max(0, L) + ' or lower.' +
+      (art.length ? " " + esc(art.join("; ")) + "." : "") + ' Higher-level items take a search or a custom order.</div>' +
+    '<div class="g"><span class="gk">Spellcasting for hire</span>Common spells up to ' + ord(spellRank(L)) + ' rank' + (academy ? '; Magical Academy: +2 to Learn a Spell' : '') + '.</div>' +
+    '<div class="g"><span class="gk">Earn Income</span>Tasks up to level ' + Math.max(0, Math.min(20, L)) + ' (DC ' + levelDc(Math.min(20, Math.max(0, L))) + '). Per day at that level:' +
+      '<table><tr><th>Fail</th><th>Trained</th><th>Expert</th><th>Master</th><th>Legend.</th></tr><tr>' +
+      row.map(function(c){ return '<td>' + coins(c) + '</td>'; }).join("") + '</tr></table></div>' +
+    '<div class="g"><span class="gk">DC for this level</span>DC ' + levelDc(L) + ' — Gather Information, finding a contact, a ' + ord(Math.max(0, L)) + '-level task.</div>' +
+    '<div class="gsrc">GM Core p. 170 · Player Core p. 228</div></div>';
+}
+function entHtml(name, sub, lvl, text){
+  return '<p class="ent"><span class="who">' + esc(name) + '</span>' +
+    (sub ? ' <span class="role">(' + esc(sub) + ')</span>' : '') +
+    (lvl !== "" && lvl != null ? ' <span class="lv">Level ' + esc(lvl) + '</span>' : '') +
+    (text ? ' ' + rich(text) : '') + '</p>';
+}
+function hasPage2(d){
+  return !!((d.places || []).some(function(p){ return p.n || p.t; }) || (d.shops || []).some(function(p){ return p.n || p.t; }) ||
+            String(d.hooks || "").trim() || String(d.notes || "").trim());
+}
+/* Returns the HTML of the settlement's pages (1 or 2). */
+function pagesHtml(d, show){
+  var L = d.level === "" || d.level == null ? "" : Math.round(+d.level);
+  var type = d.type || typeFor(L);
+  var traits = '<span class="trait type">' + esc(cap1(type)) + '</span>' +
+    splitList(d.traits).map(function(t){ return '<span class="trait">' + esc(t) + '</span>'; }).join("");
+  var feats = (d.feats || []).filter(function(f){ return f.n || f.t; });
+  var npcs = (d.npcs || []).filter(function(f){ return f.n || f.t; });
+  var name = d.name || (show ? "" : "Unnamed settlement");
+  var foot = function(p){ return '<div class="sh-foot"><span>' + esc(d.name || "Settlement") + (p > 1 ? " · Places &amp; notes" : " · Settlement " + esc(L)) + '</span><span>Slappybag\'s Toolbag · PF2e</span></div>'; };
+
+  var p1 = '<div class="page" data-page="1"><div class="pg-in">' +
+    '<div class="sh-head"><h1 class="sh-name">' + (esc(name) || '&nbsp;') + '</h1><div class="sh-lvl">Settlement ' + esc(L) + '</div></div>' +
+    '<div class="sh-traits">' + traits + '</div>' +
+    (d.desc ? '<p class="sh-desc">' + rich(d.desc) + '</p>' : show ? '<p class="sh-desc"><span class="fill" style="width:100%"></span></p>' : '') +
+    '<div class="sh-cols"><div class="sh-main"><div class="sb">' +
+      line("Government", d.gov, show) + line("Population", popText(d), show) + line("Languages", langsText(d), show) +
+      line("Religions", d.rel, show) + (d.prohib ? line("Prohibited", d.prohib, false) : "") + line("Threats", d.threats, show) +
+    '</div>' +
+    (feats.length ? '<h2 class="cap">Features</h2>' + feats.map(function(f){ return '<p class="ent"><span class="who">' + esc(f.n) + '</span> ' + rich(f.t) + '</p>'; }).join("")
+                  : show ? '<h2 class="cap">Features</h2><div class="blankent"></div><div class="blankent"></div>' : '') +
+    (npcs.length ? '<h2 class="cap">Significant NPCs</h2>' + npcs.map(function(n){ return entHtml(n.n, n.r, n.l, n.t); }).join("")
+                 : show ? '<h2 class="cap">Significant NPCs</h2><div class="blankent"></div><div class="blankent"></div><div class="blankent"></div>' : '') +
+    '</div><div class="sh-side">' +
+      (d.image ? '<img class="sh-pic" src="' + esc(d.image) + '" alt="">' : '') +
+      (d.glance !== false ? glanceHtml(d) : '') +
+      (d.notesBox !== false ? '<div class="notesbox"><span class="gk">Notes</span></div>' : '') +
+    '</div></div></div>' + foot(1) + '</div>';
+
+  if(d.page2 === false || !hasPage2(d)) return [p1];
+  var places = (d.places || []).filter(function(p){ return p.n || p.t; });
+  var shops = (d.shops || []).filter(function(p){ return p.n || p.t; });
+  var hooks = String(d.hooks || "").split(/\n+/).map(function(s){ return s.replace(/^\s*[-•*]\s*/, "").trim(); }).filter(Boolean);
+  var p2 = '<div class="page" data-page="2"><div class="pg-in">' +
+    '<div class="sh-head"><h1 class="sh-name" style="font-size:calc(var(--fs) * 2)">' + esc(name) + '</h1><div class="sh-sub">Places &amp; notes</div></div>' +
+    '<div class="cols2">' +
+      (places.length ? '<h2 class="cap">Places of interest</h2>' + places.map(function(p){ return entHtml(p.n, "", "", p.t); }).join("") : '') +
+      (shops.length ? '<h2 class="cap">Shops &amp; services</h2>' + shops.map(function(p){ return entHtml(p.n, p.o, "", p.t); }).join("") : '') +
+      (hooks.length ? '<h2 class="cap">Rumors &amp; hooks</h2><ul class="hooks">' + hooks.map(function(h){ return '<li>' + rich(h) + '</li>'; }).join("") + '</ul>' : '') +
+      (String(d.notes || "").trim() ? '<h2 class="cap">GM notes</h2><p class="ent">' + rich(d.notes) + '</p>' : '') +
+    '</div></div>' + foot(2) + '</div>';
+  return [p1, p2];
+}
+
+/* Fit each page: the largest type size at which nothing spills off. Returns pages that still overflow at the floor. */
+var FS_MAX = 14, FS_STEP = .25, FS_N = 24;   /* 14px down to 8px */
+function fitPage(pg){
+  var inner = pg.querySelector(".pg-in");
+  TB.firstFit(FS_N, function(m){ pg.style.setProperty("--fs", (FS_MAX - m * FS_STEP) + "px"); },
+    function(){ return inner.scrollHeight <= inner.clientHeight + 1 && inner.scrollWidth <= inner.clientWidth + 1; });
+  return inner.scrollHeight > inner.clientHeight + 1;
+}
+
+/* Lays pages out in a host at a scale; returns {pages, overflow} */
+function layPages(host, htmls, scale, append){
+  if(!append) host.innerHTML = "";
+  var out = [], over = 0;
+  htmls.forEach(function(h){
+    var pv = document.createElement("div"); pv.className = "pv";
+    pv.style.width = PAGE_W * scale + "px"; pv.style.height = PAGE_H * scale + "px";
+    var sc = document.createElement("div"); sc.className = "pv-scale"; sc.style.transform = "scale(" + scale + ")";
+    sc.innerHTML = h; pv.appendChild(sc); host.appendChild(pv);
+    var pg = sc.firstElementChild;
+    if(fitPage(pg)) over++;
+    /* a picture that hasn't loaded yet changes the layout when it does */
+    pg.querySelectorAll("img").forEach(function(im){ if(!im.complete) im.addEventListener("load", function(){ fitPage(pg); }, {once:true}); });
+    out.push(pg);
+  });
+  return {pages:out, overflow:over};
+}
+function fitScale(host){
+  var w = host.clientWidth || 600;
+  var base = Math.min(1, Math.max(.3, (w - 4) / PAGE_W));
+  return zoom ? Math.max(.25, Math.min(2, base * Math.pow(1.15, zoom))) : base;
+}
+
+/* ======================= editor ======================= */
+var form = $("form");
+function setF(k, v){ var el = form.querySelector('[data-f="' + k + '"]'); if(!el) return; if(el.type === "checkbox") el.checked = v !== false && !!v; else el.value = v == null ? "" : v; }
+function getF(k){ var el = form.querySelector('[data-f="' + k + '"]'); if(!el) return undefined; return el.type === "checkbox" ? el.checked : el.value; }
+var SIMPLE = ["name","level","type","typeAuto","traits","desc","gov","popTotal","langs","rel","prohib","threats","hooks","notes","glance","notesBox","page2"];
+
+/* repeating rows: {list el, kind, fields} */
+var LISTS = {
+  pop:   {el:"popList",   fields:[["who","Ancestry (humans)"],["pct","%"]], cls:"poprow"},
+  feats: {el:"featList",  fields:[["n","Feature name"],["t","What it does", "ta"]]},
+  npcs:  {el:"npcList",   fields:[["n","Name"],["l","Lvl"],["r","Role (human mayor)"],["t","Who they are and why the party cares", "ta"]]},
+  places:{el:"placeList", fields:[["n","Place"],["t","What's there", "ta"]]},
+  shops: {el:"shopList",  fields:[["n","Shop or service"],["o","Owner"],["t","What they sell or do", "ta"]]}
+};
+function renderList(k){
+  var spec = LISTS[k], host = $(spec.el), rows = cur[k] || [];
+  host.innerHTML = rows.map(function(r, i){
+    if(spec.cls === "poprow") return '<div class="poprow" data-k="pop" data-i="' + i + '"><input data-x="who" value="' + esc(r.who) + '" placeholder="humans" aria-label="Ancestry"><input data-x="pct" value="' + esc(r.pct) + '" placeholder="%" inputmode="decimal" aria-label="Percent"><button type="button" class="x" data-del aria-label="Remove">×</button></div>';
+    var f = spec.fields, top = '<div class="top"><input data-x="' + f[0][0] + '" value="' + esc(r[f[0][0]]) + '" placeholder="' + f[0][1] + '">';
+    var extra = "";
+    if(k === "npcs") top += '<input data-x="l" value="' + esc(r.l) + '" placeholder="Lvl" style="flex:0 0 3.6rem" inputmode="numeric" aria-label="Level">';
+    top += '<button type="button" class="mv" data-up aria-label="Move up">▲</button><button type="button" class="mv" data-down aria-label="Move down">▼</button><button type="button" class="x" data-del aria-label="Remove">×</button></div>';
+    f.slice(1).forEach(function(ff){
+      if(ff[0] === "l") return;
+      extra += ff[2] === "ta" ? '<textarea data-x="' + ff[0] + '" rows="2" placeholder="' + ff[1] + '">' + esc(r[ff[0]]) + '</textarea>'
+                              : '<input data-x="' + ff[0] + '" value="' + esc(r[ff[0]]) + '" placeholder="' + ff[1] + '">';
+    });
+    return '<div class="item" data-k="' + k + '" data-i="' + i + '">' + top + extra + '</div>';
+  }).join("");
+  if(k === "pop") popSum();
+}
+function popSum(){
+  var s = 0, any = false;
+  (cur.pop || []).forEach(function(p){ var n = parseFloat(String(p.pct).replace(",", ".")); if(!isNaN(n)){ s += n; any = true; } });
+  $("popSum").textContent = any ? "Total " + Math.round(s * 10) / 10 + "%" + (Math.abs(s - 100) > .5 ? " (not 100%)" : "") : "";
+}
+form.addEventListener("input", function(e){
+  var t = e.target, row = t.closest("[data-k]");
+  if(row && t.dataset.x){
+    cur[row.dataset.k][+row.dataset.i][t.dataset.x] = t.value;
+    if(row.dataset.k === "pop") popSum();
+  }else if(t.dataset.f){
+    readSimple();
+    if(t.dataset.f === "level" && cur.typeAuto){ cur.type = typeFor(cur.level); setF("type", cur.type); }
+    if(t.dataset.f === "type"){ cur.typeAuto = false; setF("typeAuto", false); }
+    if(t.dataset.f === "typeAuto" && cur.typeAuto){ cur.type = typeFor(cur.level); setF("type", cur.type); }
+    if(t.dataset.f === "traits") paintSugs();
+  }
+  changed();
+});
+form.addEventListener("change", function(e){ if(e.target.dataset.f) { readSimple(); changed(); } });
+form.addEventListener("click", function(e){
+  var b = e.target.closest("button"); if(!b) return;
+  var row = b.closest("[data-k]");
+  if(row){
+    var arr = cur[row.dataset.k], i = +row.dataset.i;
+    if(b.hasAttribute("data-del")) arr.splice(i, 1);
+    else if(b.hasAttribute("data-up") && i > 0) arr.splice(i - 1, 0, arr.splice(i, 1)[0]);
+    else if(b.hasAttribute("data-down") && i < arr.length - 1) arr.splice(i + 1, 0, arr.splice(i, 1)[0]);
+    else return;
+    renderList(row.dataset.k); changed();
+  }
+});
+function addRow(k, r, focus){
+  cur[k] = cur[k] || []; cur[k].push(r); renderList(k); changed();
+  if(focus){ var rows = $(LISTS[k].el).children, last = rows[rows.length - 1]; var f = last && last.querySelector("input,textarea"); if(f) f.focus(); }
+}
+$("popAdd").onclick = function(){ addRow("pop", {who:"", pct:""}, true); };
+$("featAdd").onclick = function(){ addRow("feats", {n:"", t:""}, true); };
+$("npcAdd").onclick = function(){ addRow("npcs", {n:"", r:"", l:"", t:""}, true); };
+$("placeAdd").onclick = function(){ addRow("places", {n:"", t:""}, true); };
+$("shopAdd").onclick = function(){ addRow("shops", {n:"", o:"", t:""}, true); };
+PRESETS.forEach(function(p, i){ var o = document.createElement("option"); o.value = i; o.textContent = p.n.replace(/ \(.*\)/, ""); $("featPreset").appendChild(o); });
+$("featPreset").onchange = function(){
+  var p = PRESETS[+this.value]; this.value = ""; if(!p) return;
+  addRow("feats", {n:p.n, t:p.t}, false);
+  if(/\(/.test(p.n)) toast("Change “weapons” to what the town is famous for.");
+};
+
+function readSimple(){
+  SIMPLE.forEach(function(k){ var v = getF(k); if(v !== undefined) cur[k] = v; });
+  cur.level = cur.level === "" ? "" : Math.round(+cur.level);
+}
+function loadForm(d){
+  cur = Object.assign(blank(), JSON.parse(JSON.stringify(d || {})));
+  ["pop","feats","npcs","places","shops"].forEach(function(k){ if(!Array.isArray(cur[k])) cur[k] = []; });
+  SIMPLE.forEach(function(k){ setF(k, cur[k]); });
+  Object.keys(LISTS).forEach(renderList);
+  paintSugs(); paintPic(); changed(true);
+}
+function paintSugs(){
+  var have = splitList(getF("traits")).map(function(s){ return s.toLowerCase(); });
+  $("traitSugs").innerHTML = TRAIT_SUGS.map(function(t){ return '<button type="button" aria-pressed="' + (have.indexOf(t.toLowerCase()) >= 0) + '">' + t + '</button>'; }).join("");
+}
+$("traitSugs").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if(!b) return;
+  var list = splitList(getF("traits")), t = b.textContent, i = list.map(function(s){ return s.toLowerCase(); }).indexOf(t.toLowerCase());
+  if(i >= 0) list.splice(i, 1); else list.push(t);
+  setF("traits", list.join(", ")); readSimple(); paintSugs(); changed();
+});
+
+function typeNote(){
+  var L = cur.level, want = typeFor(L), n = $("typeNote");
+  if(cur.level === "" || isNaN(+L)){ n.textContent = ""; return; }
+  n.innerHTML = cur.type !== want
+    ? 'A ' + esc(cur.type) + ' is usually level ' + TYPE_RANGE[cur.type] + '. Wealthy or high-level residents can push a level up — that\'s fine if it\'s on purpose.'
+    : '<b>' + cap1(cur.type) + '</b> · usually level ' + TYPE_RANGE[cur.type] + '. Common items up to level ' + Math.max(0, L) + ' are for sale here.';
+}
+
+var refreshSoon = TB.perFrame(refresh);
+var saveDraftSoon = TB.debounce(saveDraft, 400);
+TB.onLeave(saveDraftSoon.flush);
+var dirty = false;
+function changed(fresh){ if(!fresh) dirty = true; typeNote(); refreshSoon(); if(!fresh) saveDraftSoon(); }
+function refresh(){
+  if(view !== "editor") return;
+  var host = $("edPages"), scale = fitScale(host);
+  var r = layPages(host, pagesHtml(cur, blanks), scale);
+  $("pgCount").textContent = r.pages.length === 1 ? "1 page" : r.pages.length + " pages";
+  var fs = r.pages.map(function(p){ return parseFloat(p.style.getPropertyValue("--fs")); });
+  $("fitNote").innerHTML = r.overflow ? '<span class="bad">Text is cut off — shorten something or move it to page 2.</span>'
+    : 'Letter page · type ' + (Math.min.apply(null, fs) * .75).toFixed(1) + ' pt' + (Math.min.apply(null, fs) < 9.5 ? ' <span class="bad">(small)</span>' : '');
+  $("z-lvl").textContent = zoom ? Math.round(scale * 100) + "%" : "Fit";
+}
+function saveDraft(){
+  var d = JSON.parse(JSON.stringify(cur)); var pic = TB.splitPics(d);
+  try{ localStorage.setItem(DRAFT, JSON.stringify(d)); }catch(e){}
+  TB.putPic(DRAFT, pic);
+}
+
+/* picture */
+function paintPic(){ var on = !!cur.image; $("picThumb").hidden = !on; $("picClear").hidden = !on; if(on) $("picThumb").src = cur.image; }
+$("picPick").onclick = function(){ $("picFile").click(); };
+$("picClear").onclick = function(){ cur.image = ""; paintPic(); changed(); };
+$("picFile").onchange = function(){
+  var f = this.files && this.files[0]; this.value = ""; if(!f) return;
+  var url = URL.createObjectURL(f), im = new Image();
+  im.onload = function(){
+    var max = 900, k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+    var cv = document.createElement("canvas"); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+    cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+    cur.image = TB.canvasData(cv); URL.revokeObjectURL(url); paintPic(); changed();
+  };
+  im.onerror = function(){ toast("That picture couldn't be read."); };
+  im.src = url;
+};
+
+/* ======================= import (paste) ======================= */
+var LABELS = ["Government","Population","Languages","Religions","Prohibited","Threats"];
+function parseStatBlock(text){
+  var lines = String(text || "").replace(/\r/g, "").split("\n").map(function(s){ return s.replace(/ /g, " ").replace(/\s+/g, " ").trim(); }).filter(Boolean);
+  lines = lines.filter(function(s){ return !/^(Source|Legacy Content|Archives of Nethys|There is a Legacy version|Remastered)\b/i.test(s); });
+  var d = {feats:[], npcs:[], pop:[]}, i = 0, m;
+  /* name + level: "Otari Settlement 4", or the name on one line and "Settlement 4" on the next */
+  for(; i < lines.length; i++){
+    if((m = /^(.*?)\s*Settlement\s+(-?\d+)\s*$/i.exec(lines[i]))){
+      d.level = +m[2];
+      d.name = m[1] || (i > 0 ? lines[i - 1] : "");
+      i++; break;
+    }
+  }
+  if(d.level == null) i = 0;
+  /* traits: short lines of capitalized words, until the description */
+  var traits = [];
+  for(; i < lines.length; i++){
+    var s = lines[i];
+    if(LABELS.some(function(l){ return s.indexOf(l + " ") === 0 || s === l; })) break;
+    if(/[.!?]$/.test(s) || s.split(" ").length > 8){ d.desc = s; i++; break; }
+    s.split(/\s{1,}|,\s*/).forEach(function(w){ if(w) traits.push(w); });
+  }
+  traits.forEach(function(t){ var low = t.toLowerCase(); if(TYPE_RANGE[low]) d.type = low; });
+  d.traits = traits.filter(function(t){ return !TYPE_RANGE[t.toLowerCase()] && !/^(N|LG|NG|CG|LN|CN|LE|NE|CE)$/.test(t); }).join(", ");
+  /* labelled lines (a value can run onto following lines until the next label) */
+  var lastLabel = null, rest = [];
+  for(; i < lines.length; i++){
+    var s2 = lines[i], lab = null;
+    LABELS.forEach(function(l){ if(s2 === l || s2.indexOf(l + " ") === 0) lab = l; });
+    if(lab){ d[lab] = s2.slice(lab.length).trim(); lastLabel = lab; continue; }
+    if(lastLabel === "Threats" || lastLabel === null && rest.length){ rest.push(s2); lastLabel = "rest"; continue; }
+    if(lastLabel === "rest"){ rest.push(s2); continue; }
+    if(lastLabel && /^[a-z(]/.test(s2)){ d[lastLabel] += " " + s2; continue; }
+    rest.push(s2); lastLabel = "rest";
+  }
+  if(d.Government) d.gov = d.Government;
+  if(d.Languages) d.langs = d.Languages;
+  if(d.Religions) d.rel = d.Religions;
+  if(d.Prohibited) d.prohib = d.Prohibited;
+  if(d.Threats) d.threats = d.Threats;
+  if(d.Population){
+    var pm = /^([^()]*?)\s*\((.*)\)\s*$/.exec(d.Population);
+    if(pm){
+      d.popTotal = pm[1].trim();
+      d.pop = pm[2].split(/\s*,\s*/).map(function(p){
+        var q = /^(\d+(?:\.\d+)?)\s*%\s*(.*)$/.exec(p.trim());
+        return q ? {pct:q[1], who:q[2]} : {pct:"", who:p.trim()};
+      });
+    }else d.popTotal = d.Population;
+  }
+  /* what's left: NPCs ("Name (role) text") and features ("Name: text", or leading Title Case words) */
+  rest.forEach(function(s){
+    var n = /^([^():.]{2,60}?)\s*\(([^)]{2,80})\)\s*(.*)$/.exec(s);
+    if(n && n[1].split(" ").length <= 6){
+      var role = n[2], lv = /\b(?:level|lvl)\s*(-?\d+)|(-?\d+)(?:st|nd|rd|th)?-level/i.exec(role), l = "";
+      if(lv){ l = lv[1] || lv[2]; role = role.replace(lv[0], "").replace(/\s*,\s*,/, ",").replace(/^[,\s]+|[,\s]+$/g, ""); }
+      role = role.replace(/^(LG|NG|CG|LN|N|CN|LE|NE|CE)\s+/, "");   /* pre-Remaster alignment */
+      d.npcs.push({n:n[1].trim(), r:role, l:l, t:n[3]});
+      return;
+    }
+    var c = /^([^:]{2,50}):\s*(.+)$/.exec(s);
+    if(c){ d.feats.push({n:c[1].trim(), t:c[2]}); return; }
+    var words = s.split(" "), k = 0;
+    while(k < words.length && k < 5 && /^[A-Z][\w'’-]*$/.test(words[k])) k++;
+    if(k > 1 && k < words.length && /^[a-z]/.test(words[k]) && k >= 3) k--;   /* "Trinket Trade Otari's markets" → name ends before the town's name */
+    if(k >= 1 && k < words.length) d.feats.push({n:words.slice(0, k).join(" "), t:words.slice(k).join(" ")});
+    else if(d.feats.length) d.feats[d.feats.length - 1].t += " " + s;
+    else d.feats.push({n:"", t:s});
+  });
+  LABELS.forEach(function(l){ delete d[l]; });
+  return d;
+}
+function openModal(id){ $(id).hidden = false; var f = $(id).querySelector("textarea,input,button.solid"); if(f) f.focus(); }
+function closeModals(){ document.querySelectorAll(".modal").forEach(function(m){ m.hidden = true; }); }
+document.querySelectorAll(".modal").forEach(function(m){
+  m.addEventListener("click", function(e){ if(e.target === m || e.target.hasAttribute("data-close")) closeModals(); });
+});
+document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeModals(); });
+$("importBtn").onclick = function(){ openModal("importModal"); };
+$("importGo").onclick = function(){
+  var p = parseStatBlock($("importText").value), keep = $("importKeep").checked;
+  if(!p.name && !p.gov && !p.feats.length && !p.npcs.length){ toast("Nothing in that looked like a settlement stat block."); return; }
+  var d = keep ? JSON.parse(JSON.stringify(cur)) : Object.assign(blank(), {id:cur.id, image:cur.image});
+  ["name","desc","traits","gov","popTotal","langs","rel","prohib","threats"].forEach(function(k){ if(p[k] && (!keep || !d[k])) d[k] = p[k]; });
+  if(p.level != null && (!keep || d.level === "" || d.level == null || !cur.name)) d.level = p.level;
+  if(p.type){ d.type = p.type; d.typeAuto = p.type === typeFor(d.level); } else if(d.typeAuto !== false) d.type = typeFor(d.level);
+  ["pop","feats","npcs"].forEach(function(k){ if(p[k].length && (!keep || !(d[k] || []).length)) d[k] = p[k]; });
+  loadForm(d); dirty = true; saveDraftSoon();
+  closeModals(); $("importText").value = "";
+  toast("Filled from the paste — check the features and NPCs.");
+};
+
+/* ======================= NPCs from Initiative Cards ======================= */
+var initLib = [];
+$("npcFromLib").onclick = function(){
+  TB.store.get("pf2e-init-lib").then(function(v){
+    initLib = Array.isArray(v) ? v : [];
+    if(!initLib.length){ toast("No saved cards in Initiative Cards yet."); return; }
+    paintNpcPick(""); $("npcSearch").value = ""; openModal("npcModal");
+  }, function(){ toast("Couldn't read the Initiative Cards library."); });
+};
+function trOf(c){ var t = c.traits; return Array.isArray(t) ? t.map(function(x){ return typeof x === "string" ? x : (x && (x.n || x.name)) || ""; }).filter(Boolean) : splitList(t); }
+function paintNpcPick(q){
+  q = q.toLowerCase();
+  $("npcPick").innerHTML = initLib.map(function(c, i){
+    var tr = trOf(c), hay = ((c.name || "") + " " + tr.join(" ")).toLowerCase();
+    if(q && hay.indexOf(q) < 0) return "";
+    return '<label><input type="checkbox" value="' + i + '"> <span><b>' + esc(c.name || "Unnamed") + '</b> <span class="note">' + (c.level != null && c.level !== "" ? "Level " + esc(c.level) + " · " : "") + esc(tr.slice(0, 4).join(", ")) + '</span></span></label>';
+  }).join("") || '<p class="note">No matches.</p>';
+}
+$("npcSearch").oninput = function(){ paintNpcPick(this.value); };
+$("npcGo").onclick = function(){
+  var picks = Array.prototype.map.call($("npcPick").querySelectorAll("input:checked"), function(b){ return initLib[+b.value]; });
+  picks.forEach(function(c){
+    var tr = trOf(c).filter(function(t){ return !/^(common|uncommon|rare|unique|small|medium|large|huge|tiny|gargantuan|humanoid)$/i.test(t); });
+    cur.npcs.push({n:c.name || "", r:tr.slice(0, 2).join(" ").toLowerCase(), l:c.level != null ? String(c.level) : "", t:""});
+  });
+  renderList("npcs"); changed(); closeModals();
+  if(picks.length) toast("Added " + picks.length + " NPC" + (picks.length > 1 ? "s" : "") + ". Add a line on who each one is.");
+};
+
+/* ======================= library ======================= */
+function setStatus(){ $("status").innerHTML = "Library: <b>" + Lib.items.length + "</b> saved on this device"; }
+function persist(){
+  return TB.store.set(LIB_KEY, Lib.items).then(setStatus, function(){ toast("Couldn't save — the browser's storage is full."); });
+}
+function newId(){ return "st-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+$("saveCard").onclick = function(){
+  readSimple();
+  if(!String(cur.name || "").trim()){ toast("Give the settlement a name first."); $("f-name").focus(); return; }
+  var now = Date.now(), d = JSON.parse(JSON.stringify(cur));
+  if(!d.id){ d.id = newId(); d.created = now; }
+  d.updated = now; cur.id = d.id; cur.created = d.created;
+  var i = Lib.items.findIndex(function(x){ return x.id === d.id; });
+  if(i >= 0){ d.created = Lib.items[i].created || now; Lib.items[i] = d; } else Lib.items.push(d);
+  persist().then(function(){ dirty = false; saveDraft(); toast("Saved “" + d.name + "”."); paintLib(); });
+};
+$("newCard").onclick = $("libNew").onclick = function(){
+  if(dirty && cur.name && !confirmLeave()) return;
+  loadForm(blank()); dirty = false; saveDraft(); showView("editor"); $("f-name").focus();
+};
+function confirmLeave(){ return window.confirm("Start a new sheet? Unsaved changes to “" + cur.name + "” will be lost."); }
+$("clear").onclick = function(){ var keep = cur.id; loadForm(Object.assign(blank(), {id:keep})); dirty = true; saveDraft(); };
+$("example").onclick = function(){ loadForm(Object.assign(EXAMPLE(), {id:null})); dirty = true; saveDraft(); showView("editor"); };
+
+function sorted(){
+  var a = Lib.items.slice();
+  if(sortBy === "name") a.sort(function(x, y){ return (x.name || "").localeCompare(y.name || ""); });
+  else if(sortBy === "level") a.sort(function(x, y){ return (+x.level || 0) - (+y.level || 0) || (x.name || "").localeCompare(y.name || ""); });
+  else a.sort(function(x, y){ return (y.updated || 0) - (x.updated || 0); });
+  return a;
+}
+function paintLib(){
+  var q = ($("libSearch").value || "").toLowerCase();
+  var items = sorted().filter(function(d){ return !q || ((d.name || "") + " " + (d.traits || "") + " " + (d.type || "")).toLowerCase().indexOf(q) >= 0; });
+  $("libEmpty").hidden = Lib.items.length > 0;
+  $("lib").innerHTML = items.map(function(d){
+    return '<div class="lcard' + (sel[d.id] ? ' sel' : '') + '" data-id="' + esc(d.id) + '">' +
+      '<input type="checkbox" class="pick" aria-label="Put on the print sheet"' + (sel[d.id] ? ' checked' : '') + '>' +
+      '<h3>' + esc(d.name || "Unnamed") + '</h3>' +
+      '<span class="meta">' + esc(cap1(d.type || typeFor(d.level))) + ' · Settlement ' + esc(d.level) + (d.traits ? ' · ' + esc(d.traits) : '') + '</span>' +
+      (d.desc ? '<p>' + esc(d.desc) + '</p>' : '') +
+      '<div class="acts"><button class="btn small" data-act="open">Open</button><button class="btn small" data-act="dup">Duplicate</button><button class="btn small" data-act="del">Delete</button></div></div>';
+  }).join("");
+  var n = Lib.items.filter(function(d){ return sel[d.id]; }).length;
+  $("toSheet").textContent = "Print sheet (" + n + ")";
+}
+function saveSel(){ try{ localStorage.setItem(SEL_KEY, JSON.stringify(sel)); }catch(e){} }
+$("libSearch").oninput = paintLib;
+$("lib").addEventListener("click", function(e){
+  var card = e.target.closest(".lcard"); if(!card) return;
+  var id = card.dataset.id, d = Lib.items.find(function(x){ return x.id === id; }); if(!d) return;
+  if(e.target.classList.contains("pick")){ if(e.target.checked) sel[id] = 1; else delete sel[id]; saveSel(); paintLib(); return; }
+  var b = e.target.closest("button[data-act]"); if(!b) return;
+  if(b.dataset.act === "open"){
+    if(dirty && cur.name && cur.id !== id && !window.confirm("Open “" + d.name + "”? Unsaved changes to “" + cur.name + "” will be lost.")) return;
+    loadForm(d); dirty = false; saveDraft(); showView("editor");
+  }else if(b.dataset.act === "dup"){
+    var c = JSON.parse(JSON.stringify(d)); c.id = newId(); c.name = (c.name || "Settlement") + " (copy)"; c.created = c.updated = Date.now();
+    Lib.items.push(c); persist().then(paintLib);
+  }else if(b.dataset.act === "del"){
+    if(!window.confirm("Delete “" + d.name + "” from your library? This can't be undone.")) return;
+    Lib.items = Lib.items.filter(function(x){ return x.id !== id; }); delete sel[id]; saveSel();
+    if(cur.id === id){ cur.id = null; dirty = true; }
+    persist().then(paintLib);
+  }
+});
+document.querySelectorAll("[data-sort]").forEach(function(b){
+  b.setAttribute("aria-pressed", b.dataset.sort === sortBy);
+  b.onclick = function(){ sortBy = b.dataset.sort; try{ localStorage.setItem(SORT_KEY, sortBy); }catch(e){}
+    document.querySelectorAll("[data-sort]").forEach(function(x){ x.setAttribute("aria-pressed", x === b); }); paintLib(); };
+});
+$("selAll").onclick = function(){ Lib.items.forEach(function(d){ sel[d.id] = 1; }); saveSel(); paintLib(); };
+$("selNone").onclick = function(){ sel = {}; saveSel(); paintLib(); };
+$("toSheet").onclick = function(){ showView("sheet"); };
+
+$("backup").onclick = function(){
+  var blob = new Blob([JSON.stringify({kind:"toolbag-settlements", v:1, items:Lib.items}, null, 1)], {type:"application/json"});
+  TB.downloads.save({filename:"settlements-" + new Date().toISOString().slice(0, 10) + ".json", data:blob});
+};
+$("restore").onclick = function(){ $("restoreFile").click(); };
+$("restoreFile").onchange = function(){
+  var f = this.files && this.files[0]; this.value = ""; if(!f) return;
+  f.text().then(function(t){
+    var j = JSON.parse(t), items = Array.isArray(j) ? j : j && j.items;
+    if(!Array.isArray(items)) throw new Error();
+    var have = {}; Lib.items.forEach(function(d){ have[d.id] = 1; });
+    var n = 0; items.forEach(function(d){ if(d && d.name){ if(!d.id || have[d.id]) d.id = newId(); Lib.items.push(d); n++; } });
+    return persist().then(function(){ paintLib(); toast("Added " + n + " settlement" + (n === 1 ? "" : "s") + "."); });
+  }).catch(function(){ toast("That file isn't a settlement backup."); });
+};
+
+/* ======================= print sheet ======================= */
+function chosen(){
+  var list = sorted().filter(function(d){ return sel[d.id]; });
+  return list;
+}
+function paintSheet(){
+  var list = chosen(), host = $("shPages");
+  host.innerHTML = "";
+  if(!list.length){
+    $("sheetNote").textContent = "Nothing ticked. Showing the sheet in the editor — tick settlements in the Library to print several at once.";
+    list = [cur];
+  }else $("sheetNote").textContent = list.length + " settlement" + (list.length > 1 ? "s" : "") + " ticked in the Library.";
+  var scale = Math.min(fitScale(host), zoom ? 2 : .62), over = 0;
+  list.forEach(function(d){ over += layPages(host, pagesHtml(d, false), scale, true).overflow; });
+  if(over) $("sheetNote").textContent += " Some text is cut off — open that settlement and trim it.";
+  $("z-lvl").textContent = zoom ? Math.round(scale * 100) + "%" : "Fit";
+}
+function sheetPages(){ return Array.prototype.slice.call($("shPages").querySelectorAll(".page")); }
+$("printBrowser").onclick = function(){
+  var root = $("printRoot"); root.innerHTML = "";
+  sheetPages().forEach(function(p){ root.appendChild(p.cloneNode(true)); });
+  TB.imagesReady(root).then(function(){ window.print(); });
+};
+var jspdfP = null;
+function loadJsPdf(){
+  if(window.jspdf) return Promise.resolve(window.jspdf);
+  if(!jspdfP) jspdfP = new Promise(function(res, rej){
+    var s = document.createElement("script"); s.src = TB.JSPDF.url; s.integrity = TB.JSPDF.sri; s.crossOrigin = "anonymous";
+    s.onload = function(){ res(window.jspdf); }; s.onerror = function(){ jspdfP = null; rej(new Error("PDF library didn't load")); };
+    document.head.appendChild(s);
+  });
+  return jspdfP;
+}
+function buildPdf(pages){
+  return Promise.all([loadJsPdf(), document.fonts ? document.fonts.ready : 0]).then(function(r){
+    return TB.rasterPages(pages, {w:8.5, h:11, scale:2.5, css:$("sheetCss").textContent}).then(function(o){
+      var doc = new r[0].jsPDF({unit:"in", format:"letter", orientation:"portrait"});
+      o.images.forEach(function(im, i){ if(i) doc.addPage("letter", "portrait"); doc.addImage(im.data, "JPEG", 0, 0, 8.5, 11); });
+      return doc.output("blob");
+    });
+  });
+}
+$("savePdf").onclick = function(){
+  var b = this, list = chosen(), pages = sheetPages(); if(!pages.length) return;
+  b.disabled = true; b.textContent = "Building…";
+  buildPdf(pages).then(function(blob){
+    var name = (list.length === 1 ? list[0].name : list.length ? "settlements" : cur.name || "settlement").replace(/[^\w\- ]+/g, "").trim() || "settlement";
+    return TB.downloads.save({filename:name + ".pdf", data:blob});
+  }).catch(function(e){
+    toast("Couldn't build the PDF here (" + (e && e.message || "error") + "). Use Print and choose Save as PDF instead.");
+  }).then(function(){ b.disabled = false; b.textContent = "Save PDF"; });
+};
+
+/* For Next Session (session-prep.html), if it adds settlements: same contract as the card tools. */
+TB.exportApi({
+  kind:"settlement",
+  ready:function(){ return libReady; },
+  show:function(ids){
+    var keep = sel; sel = {}; ids.forEach(function(id){ sel[id] = 1; });
+    var was = view; showView("sheet");
+    return function(){ sel = keep; showView(was); };
+  },
+  pages:function(){ return $("shPages"); },
+  build:function(){ return buildPdf(sheetPages()); }
+});
+
+/* ======================= views, zoom, theme ======================= */
+function showView(v){
+  view = v;
+  document.querySelectorAll("[data-view]").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.view === v); });
+  document.querySelectorAll("[data-for]").forEach(function(g){ g.hidden = g.dataset.for !== v; });
+  $("editorView").hidden = v !== "editor"; $("libraryView").hidden = v !== "library"; $("sheetView").hidden = v !== "sheet";
+  try{ localStorage.setItem(VIEW_KEY, v); }catch(e){}
+  if(v === "editor") refresh(); else if(v === "library") paintLib(); else paintSheet();
+}
+document.querySelectorAll("[data-view]").forEach(function(b){ b.onclick = function(){ showView(b.dataset.view); }; });
+function setZoom(z){ zoom = Math.max(-6, Math.min(6, z)); try{ localStorage.setItem(ZOOM_KEY, zoom); }catch(e){} if(view === "sheet") paintSheet(); else refresh(); }
+$("z-in").onclick = function(){ setZoom(zoom + 1); };
+$("z-out").onclick = function(){ setZoom(zoom - 1); };
+$("z-lvl").onclick = function(){ setZoom(0); };
+var resizeSoon = TB.debounce(function(){ if(view === "sheet") paintSheet(); else refresh(); }, 150);
+window.addEventListener("resize", resizeSoon);
+function setTheme(v){
+  if(v) document.documentElement.setAttribute("data-theme", v); else document.documentElement.removeAttribute("data-theme");
+  document.querySelectorAll(".opts [data-theme]").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.theme === v); });
+  try{ localStorage.setItem(THEME_KEY, v); }catch(e){}
+}
+document.querySelectorAll(".opts [data-theme]").forEach(function(b){ b.onclick = function(){ setTheme(b.dataset.theme); }; });
+$("blanks").setAttribute("aria-pressed", blanks);
+$("blanks").onclick = function(){ blanks = !blanks; this.setAttribute("aria-pressed", blanks); try{ localStorage.setItem("pf2e-settlement-blanks", blanks ? "1" : "0"); }catch(e){} refresh(); };
+
+/* ======================= example (original, made up for this tool) ======================= */
+function EXAMPLE(){
+  return Object.assign(blank(), {
+    name:"Brindlewatch", level:3, type:"town", typeAuto:true, traits:"Human, Halfling",
+    desc:"A walled market town where three trade roads meet at a toll bridge over the Silverrun.",
+    gov:"Toll council (five guild seats, one vote each)", popTotal:"1480",
+    pop:[{pct:"72", who:"humans"},{pct:"14", who:"halflings"},{pct:"6", who:"dwarves"},{pct:"8", who:"other"}],
+    langs:"Halfling, Common, Dwarven", rel:"Erastil, Abadar (official), Desna", prohib:"Norgorber",
+    threats:"smugglers dodging the bridge toll, a river troll under the old ford, a feud between the fletchers' and the drovers' guilds",
+    feats:[
+      {n:"City of Artisans (bows)", t:"Brindlewatch bows are known three counties over. Bows, crossbows and their ammunition up to 4 levels above the settlement's level are for sale."},
+      {n:"Toll Bridge", t:"Crossing costs 1 sp a head and 5 sp a cart. A character who spends a day watching the bridge can Gather Information about anyone who crossed in the last week."}
+    ],
+    npcs:[
+      {n:"Hesk Varro", r:"human toll-warden", l:"4", t:"Chairs the council and keeps the bridge ledger himself. Honest to the copper, and suspicious of anyone who isn't."},
+      {n:"Pell Underbough", r:"halfling master fletcher", l:"5", t:"Runs Underbough Bows and the fletchers' guild. Will trade a custom bow for a troll's hide."},
+      {n:"Sister Maren Ash", r:"human priest of Erastil", l:"3", t:"Tends the shrine at the north gate and the town's only healer's cot."}
+    ],
+    places:[
+      {n:"The Copper Kettle", t:"Inn by the bridge. Drovers drink in the front room, guild masters in the back."},
+      {n:"The Old Ford", t:"Half a mile downstream; nobody crosses there since the troll moved in."}
+    ],
+    shops:[
+      {n:"Underbough Bows", o:"Pell Underbough", t:"Bows, crossbows, arrows and bolts; custom orders in a week."},
+      {n:"Varro's Counting House", o:"Hesk Varro", t:"Changes money and holds valuables for a 1% fee."}
+    ],
+    hooks:"The drovers' guild wants proof the fletchers are paying the troll to keep the ford closed.\nA cart crossed the bridge at midnight and the ledger shows no toll paid.",
+    notes:""
+  });
+}
+
+/* ======================= start ======================= */
+var libReady = TB.store.get(LIB_KEY).then(function(v){ Lib.items = Array.isArray(v) ? v : []; }, function(){ Lib.items = []; })
+  .then(function(){ Lib.ready = true; setStatus(); if(view === "library") paintLib(); });
+var theme = ""; try{ theme = localStorage.getItem(THEME_KEY) || ""; }catch(e){}
+setTheme(theme);
+var draft = null; try{ draft = JSON.parse(localStorage.getItem(DRAFT) || "null"); }catch(e){}
+loadForm(draft || EXAMPLE());
+dirty = !!(draft && !draft.id);
+TB.restorePic(DRAFT, draft, function(pic){ if(pic.image){ cur.image = pic.image; paintPic(); refresh(); } });
+var lastView = "editor"; try{ lastView = localStorage.getItem(VIEW_KEY) || "editor"; }catch(e){}
+libReady.then(function(){ showView(lastView === "sheet" ? "library" : lastView); });
+showView("editor");
+})();
+</script>
+
+<script>
+/* Close the tool switcher on outside click or Escape. */
+(function(){
+  var sw = document.getElementById("toolSwitch"); if(!sw) return;
+  document.addEventListener("click", function(e){ if(sw.open && !sw.contains(e.target)) sw.open = false; });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && sw.open){ sw.open = false; sw.querySelector("summary").focus(); } });
+})();
+</script>
+</body></html>
