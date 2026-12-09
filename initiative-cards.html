@@ -2018,6 +2018,23 @@ var TRAIT_DATA = {
     if(run.length >= 2 && /^[a-z]/.test(next) && OPENERS[run[run.length - 1]] && !OPENERS[run[0]]) return run.slice(0, -1).join(" ");
     return "";
   }
+  /* The save an ability forces, read from its text: "DC 20 Will save", "DC 18 basic Reflex save",
+     "Fortitude DC 22", or a bare "(basic Reflex save)". The DC goes in the row's detail (with any
+     damage after it) and the save, short (Will, Fort, Ref), in its box. */
+  var SAVE_SHORT = {fortitude:"Fort", fort:"Fort", reflex:"Ref", ref:"Ref", will:"Will"};
+  function saveOf(t){
+    t = String(t || ""); var m;
+    if((m = /\bDC\s+(\d+)\s+(?:basic\s+)?(Fortitude|Reflex|Will|Fort|Ref)\b/i.exec(t))) return {dc:"DC " + m[1], s:SAVE_SHORT[m[2].toLowerCase()]};
+    if((m = /\b(Fortitude|Reflex|Will)\s+(?:save\s+)?(?:against\s+)?(?:a\s+)?DC\s+(\d+)/i.exec(t))) return {dc:"DC " + m[2], s:SAVE_SHORT[m[1].toLowerCase()]};
+    if((m = /\b(?:basic\s+)?(Fortitude|Reflex|Will)\s+save\b/.exec(t))) return {dc:"", s:SAVE_SHORT[m[1].toLowerCase()]};
+    return null;
+  }
+  function withSave(row, t){
+    var sv = saveOf(t); if(!sv) return row;
+    row.m = sv.s;
+    row.d = [sv.dc, row.d].filter(Boolean).join(", ");
+    return row;
+  }
   function parseStatBlock(text){
     var t = costTokens(String(text || "").replace(/\r/g, "").replace(/[–−]/g, "-").replace(/ /g, " "));
     var lines = t.split("\n").map(function(l){ return l.trim(); }).filter(Boolean);
@@ -2073,8 +2090,9 @@ var TRAIT_DATA = {
           if(/^(melee|ranged|speed|skills|perception|ac|hp)$/i.test(nm) || seen[nm.toLowerCase()]) continue;
           seen[nm.toLowerCase()] = 1;
           var after = l.slice(re.lastIndex), next = after.search(/[.!?]\s*[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)*\s*\[(?:\d|free|reaction)\]/);
-          out.extras.push({k:mm[2] === "reaction" ? "reaction" : "action", c:mm[2], n:titleCase(nm), m:"", lvl:0,
-                           a:mm[2] === "reaction" ? reactStance(nm) : "", d:diceOf(next >= 0 ? after.slice(0, next) : after)});
+          var body = next >= 0 ? after.slice(0, next) : after;
+          out.extras.push(withSave({k:mm[2] === "reaction" ? "reaction" : "action", c:mm[2], n:titleCase(nm), m:"", lvl:0,
+                           a:mm[2] === "reaction" ? reactStance(nm) : "", d:diceOf(body)}, body));
         }
       }
       /* Passive abilities: a line that opens with a name and no cost icon — "Quills A creature that hits…",
@@ -2085,8 +2103,10 @@ var TRAIT_DATA = {
         var pn = bold[li2] ? (NOT_ABILITY.test(bold[li2]) || /^[a-z]/.test(bold[li2]) ? "" : bold[li2]) : passiveName(l);
         if(pn && !seen[pn.toLowerCase()] && pn.toLowerCase() !== String(out.name || "").toLowerCase()){
           seen[pn.toLowerCase()] = 1;
-          var dcm = /\bDC\s+(\d+)/.exec(l);
-          out.extras.push({k:"passive", c:"", n:titleCase(pn), m:dcm ? "DC " + dcm[1] : "", lvl:0, a:"", d:diceOf(l.slice(pn.length))});
+          var dcm = /\bDC\s+(\d+)/.exec(l), prow = {k:"passive", c:"", n:titleCase(pn), m:"", lvl:0, a:"", d:diceOf(l.slice(pn.length))};
+          /* a save it forces: DC in the detail, the save in the box; else a bare DC goes in the box */
+          if(saveOf(l)) withSave(prow, l); else if(dcm) prow.m = "DC " + dcm[1];
+          out.extras.push(prow);
         }
       }
       /* Spells: "Primal Innate Spells DC 36; 3rd wall of wind; 2nd gust of wind (at will), obscuring mist" */
