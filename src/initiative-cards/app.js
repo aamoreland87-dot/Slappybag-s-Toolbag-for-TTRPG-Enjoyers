@@ -2619,7 +2619,25 @@
   }
   var sbApplySoon = TB.debounce(sbApply, 350);
   /* a card just loaded or imported: its block becomes the baseline both ways */
+  /* Cards saved before the importer read saves: a row with an empty box whose ability, in the stat
+     block, forces a save gets it now — the DC in its detail and Will, Fort or Ref in its box. */
+  function fillSaves(){
+    if(!block.trim()) return;
+    var p; try{ p = parseStatBlock(block); }catch(e){ return; }
+    var by = {}; (p.extras || []).forEach(function(e){ if(/^(Will|Fort|Ref)$/.test(e.m || "")) by[String(e.n).toLowerCase()] = e; });
+    var rows = readRows(), changed = false;
+    rows.forEach(function(r){
+      var e = by[String(r.n || "").toLowerCase()];
+      if(!e || r.k === "skill" || (r.m || "").trim()) return;
+      r.m = e.m;
+      if(!/\bDC\s*\d/.test(r.d || "")) r.d = detailOf([e.d.replace(/,.*$/, ""), r.d].filter(Boolean).join(", ").replace(/^(DC \d+), \1/, "$1"));
+      changed = true;
+    });
+    if(changed) setRows(cardRows({skills:rows.filter(function(r){ return r.k === "skill"; }).map(function(r){ return {n:r.n, m:r.m}; }),
+                                  extras:rows.filter(function(r){ return r.k !== "skill"; })}));
+  }
   function sbReset(){
+    fillSaves();
     sbSnap = null;
     var d = collect();   /* takes the card's snapshot */
     if(!block.trim() && (d.name || d.ac || d.hp || d.per)) block = genBlock(d);
