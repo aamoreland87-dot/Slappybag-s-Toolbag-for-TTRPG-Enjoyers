@@ -398,10 +398,11 @@
     init: ["Cards are 2.6 × 7.8 in and fold in the middle to stand like a tent.",
            "Import takes a Demiplane link or a creature's name, or a page you paste from Archives of Nethys.",
            "Recall Knowledge is worked out from the creature's traits, level and rarity."],
-    settle: ["Each settlement prints on one letter page, plus a second page for places, shops, hooks and notes when it has any.",
-             "Type the level and the sheet works out the rest from GM Core: the settlement type, the item level for sale, the spell rank for hire, Earn Income tasks and the DC for that level.",
-             "Import reads a settlement stat block pasted from Archives of Nethys, a book or Claude. “+ From Initiative Cards” lists your saved NPCs.",
-             "Type shrinks to fit the page. If the preview says text is cut off, trim it or move it to page 2."],
+    settle: ["Sheets follow Settlements as Characters, an idea by Javier Morales Vargas: each settlement gets ancestry, class, background, size and terrain themes, six stats, skills, edicts, anathema, balances and moves.",
+             "Type the level, stats and ranks and the sheet works out every DC: 10 + level + rank + stat. The Settlement DC uses the class's key stat.",
+             "Page 2, At the table, lists item availability, spellcasting and Earn Income with the skill, feat and training each needs. Page 3 holds landmarks, shops, rumors and GM notes.",
+             "Import reads a Settlements as Characters block or a GM Core stat block pasted from Archives of Nethys, a book or Claude. “+ From Initiative Cards” lists your saved NPCs.",
+             "Type shrinks to fit the page. If the preview says text is cut off, trim it or move it to page 3."],
     hazard: ["Import reads a hazard page you paste from Archives of Nethys.",
              "Printing opens your browser's Print dialog; choose “Save as PDF” there to get a file."]
   };
