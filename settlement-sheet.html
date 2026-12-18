@@ -1428,43 +1428,47 @@ function LOSKIALUA(){
   return Object.assign(blank(), {
     name:"Loskialua", level:4, type:"town", typeAuto:true, anc:"Elf", cls:"Cleric", bg:"Astrologer", terrain:"Mountain",
     optLabel:"Deity", opt:"Desna",
-    desc:"Elven stargazers settled a mountainside above the jungle to watch the sky in peace. New gondola lines have them building faster than ever.",
+    desc:"A city of stepped stone pyramids on the mountain slopes above the Ikal Expanse, built by Oatia elves who came to wild Ukulam to watch the stars in peace. New light-line gondolas have set off a building boom.",
     str:-1, dex:2, con:0, int:4, wis:3, cha:1, rPer:"E", rFort:"T", rRef:"T", rWill:"E", rSdc:"T",
-    langs:"Elven, Castrovelian, Common, Draconic, Empyrean, Fey",
+    langs:"Elven (with a Castrovelian accent), Castrovelian tongues, Common (some), Draconic, Empyrean, Fey",
     skills:[{n:"Arcana", a:"", r:"T"},{n:"Astronomy Lore", a:"", r:"E"},{n:"Crafting", a:"", r:"T"},{n:"Medicine", a:"", r:"T"},
       {n:"Occultism", a:"", r:"T"},{n:"Religion", a:"", r:"E"},{n:"Society", a:"", r:"T"},{n:"Survival", a:"", r:"T"}],
     edicts:"Watch the stars and write down what you see. Honor Desna on every journey. Keep the light-lines running.",
     anathema:"Lead the jungle's predators to the city. Disturb the Memory Cache without great need. Turn away a lost traveler.",
     balances:[
-      {a:"Curiosity", b:"Caution", q:"They greet strangers with wonder, but the jungle taught them fear. How much risk will they take to learn a visitor's secrets?"},
-      {a:"Quiet study", b:"Growth", q:"The gondolas brought a building boom. Will the town stay a quiet outpost of stargazers, or become something bigger?"}
+      {a:"Curiosity", b:"Caution", q:"Visitors are a rare treat and everyone wants to question them at once, but the jungle taught the Oatia to be wary. How much risk will they take to learn a stranger's secrets?"},
+      {a:"Quiet study", b:"Growth", q:"The city has stood for centuries, yet the elves still call it an experiment. Now the gondolas have it growing fast. Will it stay a retreat for stargazers, or become something bigger?"}
     ],
-    moves:"Point a telescope at something nobody expected.\nTalk over each other in six languages.\nAsk to study the party's strangest possession.\nSend a gondola somewhere it shouldn't go.\nLet a predator circle the edge of town.\nHand them a star chart with a gap in it.\nBury a simple question in scholarly debate.",
-    gov:"Council of sages", popTotal:"Almost all Oatia elves", rel:"Desna (official)",
-    threats:"jungle predators of the Ikal Expanse, pteranodons hunting the gondola lines, the dangerous way down to the Memory Cache",
+    moves:"Point a telescope at something nobody expected.\nTalk over each other in six languages.\nAsk to study the party's strangest possession.\nRead an omen into a coincidence.\nLet a predator circle the edge of town.\nHand them a star chart with a gap in it.\nBury a simple question in scholarly debate.",
+    gov:"The sages", popTotal:"Almost all Oatia elves, a fringe group of astronomers far from the elves of Sovyrian", rel:"Desna",
+    threats:"jungle predators of the Ikal Expanse, cliffhunter pteranodons hunting the gondola lines, the dangerous way down to the Memory Cache",
     feats:[
-      {n:"Light-Line Gondolas", t:"Platforms ride glowing magical lines over the jungle between the town, its quarry and outlying docks. One comes by about every half hour."},
-      {n:"Many Tongues", t:"The town is full of scholars who speak several languages. They try one after another until a visitor understands."},
-      {n:"Scholarly", t:"After 1d4 hours in the town's archives, a character can consult star charts and journals before they Recall Knowledge about the sky, Castrovel or Desna."}
+      {n:"Stepped Pyramids", t:"Homes and halls sit on top of terraced pyramids several stories high, built of celernium, a dark stone whose flecks glow only under starlight. Half-finished pyramids, stone piles and wooden cranes are everywhere. Telescopes poke out of many roofs."},
+      {n:"Light-Line Gondolas", t:"Twenty-foot wooden platforms hang from purple lines of crackling, heatless lightning. Several dozen loop between the city and its quarry 40 miles away, one about every 30 minutes. Anything that falls off glows purple and is yanked back aboard (10 bludgeoning damage and sickened 2). A DC 21 Arcana check spots this safety charm."},
+      {n:"Many Tongues", t:"Most Oatia speak several languages. With strangers they work through Castrovel's languages, then Draconic, Empyrean and Fey, until someone understands."},
+      {n:"Teachers of the Stars", t:"Visitors who earn the sages' trust can learn the Oatia Skysage archetype during downtime in the city."}
     ],
     npcs:[
-      {n:"Alleli", r:"elf cleric of Desna", l:"5", t:"Eager astronomer at the main observatory. She knows the sky better than anyone and is quick to touch what she wants to study."},
-      {n:"Jenthiel", r:"elf wizard", l:"4", t:"Thoughtful sage, well loved among the town's thinkers. Speaks some Golarion Common and knows the old stories about the Memory Cache."},
-      {n:"Oloffia", r:"elf alchemist", l:"", t:"Works on the town's mixtures and reagents, and has a practical streak the sages lack."}
+      {n:"Alleli", r:"elf cleric of Desna", l:"5", t:"Curious, middle-aged and green-eyed, she works in the main observatory. She knows Golarion as the Blue Planet, speaks some of its Common, and just received a telescope message from Sakuachi, a young astronomer in Skywatch."},
+      {n:"Jenthiel", r:"elf wizard", l:"4", t:"A wise, genderless sage (they/them) much admired by the city's thinkers. Speaks some Common. Child of Iskariel, a famous healer, from whom they learned old lore few others know."},
+      {n:"Oloffia", r:"elf alchemist", l:"", t:"Brews the city's remedies and elixirs, and has a practical streak the sages lack."},
+      {n:"Oxaya", r:"elf sage", l:"", t:"A healer who patches up those who come back hurt."}
     ],
     places:[
-      {n:"The Main Observatory", t:"Telescopes and star charts at the top of town. Visiting scholars are welcome, and so are their questions."},
-      {n:"Gondola Docks", t:"Where the light-lines come in. A crowd gathers whenever something unusual rides in."},
-      {n:"The Quarry", t:"Forty miles out over the jungle: dark stone with flecks that glow, cut and loaded by tireless stone workers that guard it from outsiders."},
-      {n:"Alhuenar Spire", t:"A peak with a small shrine to Desna. The town dreams of running a line up to it and building a great temple-observatory."},
-      {n:"The Memory Cache", t:"An ancient grove deep under the streets, where the memories of great scholars are kept. The way down is dangerous."}
+      {n:"The Main Observatory", t:"A great domed building at the heart of the city, housing its biggest telescope. Alleli works here."},
+      {n:"Gondola Dock", t:"Where the light-lines arrive. A crowd of elves gathers whenever something unusual rides in, usually at sunset."},
+      {n:"The Celernium Quarry", t:"Forty miles out over the jungle. Two stone workers shaped like elves, with a sun and a moon for heads, cut the stone and attack anyone who isn't Oatia."},
+      {n:"Alhuenar Spire", t:"A peak with a small shrine to Desna. The sages dream of running a line up to it and building a vast temple-observatory."},
+      {n:"The Memory Cache", t:"Under the streets lies a grove where the caulborn, called the Gardeners, keep the memories of great scholars. The city was built here because of it. Its entrance is a wide stone well with spiral steps, under gnarled trees just past the edge of town. Iskariel was the last sage given to it, about a century ago."},
+      {n:"The Offering Spire", t:"A vine-covered stone tower half a day's march east, where She Who Walks Through Seasons, a hill-sized being of the jungle, can be called."}
     ],
     shops:[
-      {n:"Oloffia's Workroom", o:"Oloffia", t:"Alchemical mixtures, remedies and reagents."},
-      {n:"Observatory Archive", o:"The sages", t:"Star charts and copies of observations, traded for news of other worlds."}
+      {n:"Oloffia's Workroom", o:"Oloffia", t:"Alchemical remedies, elixirs and reagents."},
+      {n:"Observatory Archive", o:"The sages", t:"Star charts and copies of observations, traded for news of other worlds."},
+      {n:"Nomad Trade", o:"Visiting bands", t:"The Oatia trade with nomadic bands of the jungle, and will buy jungle goods such as amelekana shells."}
     ],
-    hooks:"A faraway observatory sent a message through a telescope, then went silent.\nThe sages want a gondola line up the Alhuenar Spire, but something nests on its slopes.\nThe quarry's stone workers have started chasing off anyone who isn't Oatia, even traders.\nNo one has gone down to the Memory Cache in a century, and some of the sages think it's time.",
-    notes:""
+    hooks:"Alleli wants help working out how a message from Skywatch reached her telescope, so she can open the link again.\nThe sages want a gondola line up the Alhuenar Spire, but something nests on its slopes.\nThe quarry's stone workers have started chasing off anyone who isn't Oatia, even traders.\nNo one has gone down to the Memory Cache in a century, and some of the sages think it's time.",
+    notes:"Elves here dress for practical work in loose robes or leather, and wear lots of silver and gold jewelry marked with star and planet symbols."
   });
 }
 /* Goldvines, from Settlements as Characters by Javier Morales Vargas: the model for this sheet. */
